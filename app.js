@@ -491,12 +491,13 @@ function keepChartFitted(getChart, wrap) {
 
 // ── ניווט ──
 // שלושה אזורים: בית (סקירה · משימות · ניתוח חברות · תכנון חלוקה),
-// עסקאות (פתוחות · ביצועים · תכנון) ותיק השקעות. "עסקה חדשה" שייכת לעסקאות.
-const NAV_GROUP   = { home: 'home', live: 'trades', dashboard: 'trades', prep: 'trades', add: 'trades', portfolio: 'portfolio' };
+// עסקאות (פתוחות · ביצועים · תכנון · מס שנתי) ותיק השקעות. "עסקה חדשה" שייכת לעסקאות.
+const NAV_GROUP   = { home: 'home', live: 'trades', dashboard: 'trades', prep: 'trades', tax: 'trades', add: 'trades', portfolio: 'portfolio' };
 const TRADES_TABS = [
   ['live',      'פתוחות',  'הפוזיציות הפתוחות ושווי חשבון המסחר'],
   ['dashboard', 'ביצועים', 'סטטיסטיקה, רווח לפי יום והעסקאות שנסגרו'],
   ['prep',      'תכנון',   'עסקאות שאתה מכין לפני שנכנסים'],
+  ['tax',       'מס שנתי', 'רווח והפסד ממומש לשנת מס, בדולרים ובשקלים'],
 ];
 let lastTradesPage = 'live';
 
@@ -519,6 +520,7 @@ function nav(page, btn) {
     live:      loadLive,
     portfolio: loadPortfolio,
     prep:      () => { if (typeof prepRender === 'function') prepRender(); },
+    tax:       () => { if (typeof taxRender === 'function') taxRender(); },
     add:       () => { if (!editTradeId) { resetForm(); loadDraft(); } },
   };
   actions[page]?.();

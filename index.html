@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="styles.css?v=20261111b">
 <link rel="stylesheet" href="theme-ios.css?v=20261111d">
 <link rel="stylesheet" href="theme-pages.css?v=20261118b">
+<link rel="stylesheet" href="tax.css?v=20261215a">
 </head>
 <body>
 <div id="toast"></div>
@@ -484,6 +485,28 @@
     </div>
   </div>
 
+  <!-- עסקאות › מס שנתי -->
+  <div id="page-tax" class="page">
+    <div class="sec-head" data-sec="trades"></div>
+    <div class="sec-tools tax-tools">
+      <div class="sec-tools-status">
+        <span class="journal-select-wrap"><i class="ti ti-calendar"></i><select id="tax-year" class="journal-select" onchange="setTaxYear(this.value)" aria-label="שנת מס"></select></span>
+        <div class="bc-seg sm" id="tax-src-seg" role="group" aria-label="מקור">
+          <button data-src="all" class="on" onclick="setTaxSource('all')">הכל</button>
+          <button data-src="trades" onclick="setTaxSource('trades')">יומן המסחר</button>
+          <button data-src="portfolio" onclick="setTaxSource('portfolio')">התיק שלי</button>
+        </div>
+      </div>
+      <div class="sec-tools-actions">
+        <button class="refresh-btn" onclick="taxRender(true)"><i class="ti ti-refresh"></i>רענן שערים</button>
+        <button class="refresh-btn" onclick="taxExportCsv()"><i class="ti ti-download"></i>ייצוא CSV</button>
+      </div>
+    </div>
+    <div class="page-inner">
+      <div id="tax-root"></div>
+    </div>
+  </div>
+
   <!-- עסקאות › תכנון -->
   <div id="page-prep" class="page">
     <div class="sec-head" data-sec="trades"></div>
@@ -561,11 +584,12 @@
 <!-- cache-bust: העלה את המספר בכל שינוי קוד כדי שהדפדפן יטען גרסה טרייה ולא מהמטמון -->
 <script src="config.js?v=20260728"></script>
 <script src="db.js?v=20261117a"></script>
-<script src="app.js?v=20261118a"></script>
+<script src="app.js?v=20261215a"></script>
 <script src="prep.js?v=20261118a"></script>
 <script src="analysis.js?v=20261118a"></script>
 <script src="ibkr.js?v=20261117a"></script>
 <script src="bench.js?v=20261118b"></script>
+<script src="tax.js?v=20261215a"></script>
 <script src="home.js?v=20261111d"></script>
 
 <script>
