@@ -38,25 +38,115 @@ function _getClient() {
   } catch(e) { console.warn('[db] Supabase init failed', e); return null; }
 }
 
+// ── Sign-in ──────────────────────────────────────────────────
+// הנתונים בענן שייכים למשתמש מחובר בלבד. בלי כניסה אין קריאה ואין כתיבה.
+async function dbSession() {
+  const sb = _getClient();
+  if (!sb) return null;
+  try { const { data } = await sb.auth.getSession(); return data?.session || null; }
+  catch (e) { console.warn('[db] session', e.message); return null; }
+}
+
+const _LOGIN_ERR = [
+  [/invalid login credentials/i, 'הסיסמה לא נכונה, או שעוד לא נקבעה סיסמה'],
+  [/email not confirmed/i, 'צריך לאשר את המייל שנשלח אליך, ואז להיכנס'],
+  [/already registered/i, 'כבר נקבעה סיסמה לחשבון הזה. היכנס איתה'],
+  [/password/i, 'הסיסמה חלשה מדי. נסה סיסמה ארוכה יותר'],
+  [/rate limit|too many|seconds/i, 'יותר מדי ניסיונות. נסה שוב בעוד כמה דקות'],
+  [/fetch|network/i, 'אין חיבור לאינטרנט'],
+];
+const _loginErr = m => (_LOGIN_ERR.find(([re]) => re.test(m || '')) || [0, 'הכניסה נכשלה: ' + m])[1];
+
+// ממתין עד שיש משתמש מחובר. מציג את חלון הכניסה רק כשאין.
+async function dbRequireLogin() {
+  if (await dbSession()) return true;
+  const box = document.getElementById('login');
+  const form = document.getElementById('login-form');
+  const pass = document.getElementById('login-pass');
+  const msg = document.getElementById('login-msg');
+  const go = document.getElementById('login-go');
+  const swap = document.getElementById('login-swap');
+  let first = false;
+  document.getElementById('login-email').value = dbGetUserId();
+  const paint = () => {
+    document.getElementById('login-title').textContent = first ? 'בחירת סיסמה' : 'כניסה ליומן';
+    document.getElementById('login-help').hidden = !first;
+    pass.autocomplete = first ? 'new-password' : 'current-password';
+    go.textContent = first ? 'לקבוע סיסמה' : 'להיכנס';
+    swap.textContent = first ? 'כבר יש לי סיסמה' : 'פעם ראשונה? לבחור סיסמה';
+    msg.textContent = '';
+  };
+  swap.onclick = () => { first = !first; paint(); pass.focus(); };
+  paint();
+  box.hidden = false;
+  pass.focus();
+  return new Promise(done => {
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (first && pass.value.length < 10) { msg.textContent = 'לפחות 10 תווים'; return; }
+      go.disabled = true; msg.textContent = '';
+      const sb = _getClient();
+      const cred = { email: dbGetUserId(), password: pass.value };
+      let res;
+      try {
+        res = first
+          ? await sb.auth.signUp({ ...cred, options: { emailRedirectTo: location.origin + location.pathname } })
+          : await sb.auth.signInWithPassword(cred);
+      } catch (err) { res = { error: err }; }
+      go.disabled = false;
+      if (res.error) { msg.textContent = _loginErr(res.error.message); return; }
+      if (!res.data.session) {          // נרשם, ממתין לאישור המייל
+        first = false; paint();
+        msg.textContent = 'הסיסמה נקבעה. פתח את המייל שנשלח אליך, אשר, וחזור לכאן להיכנס';
+        return;
+      }
+      pass.value = ''; box.hidden = true;
+      done(true);
+    };
+  });
+}
+
+async function dbLogout() {
+  await dbFlush();
+  if (_dbFailed.size) { toast('⚠ יש שינויים שעוד לא נשמרו בענן. בדוק חיבור ונסה שוב'); return; }
+  if (!confirm('להתנתק מהמכשיר הזה? הנתונים יימחקו ממנו ויישארו בענן.')) return;
+  const { error } = await _getClient().auth.signOut({ scope: 'local' });
+  if (error) { toast('⚠ ההתנתקות נכשלה. נסה שוב'); return; }
+  Object.keys(localStorage)
+    .filter(k => (k.startsWith('tj_') || k === 'tj-prep') && k !== DB_CFG_KEY)
+    .forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
 // ── Write ────────────────────────────────────────────────────
 // Fire-and-forget — caller doesn't need to await
+const _dbPending = new Set();
+const _dbFailed = new Map();      // key → הערך האחרון שלא הגיע לענן
 function dbPush(key, value) {
   const sb = _getClient();
   const uid = dbGetUserId();
   if (!sb || !uid) return;
-  sb.from('journal_data').upsert(
+  const job = Promise.resolve(sb.from('journal_data').upsert(
     { user_id: uid, data_key: key, value: value, updated_at: new Date().toISOString() },
     { onConflict: 'user_id,data_key' }
-  ).then(({ error }) => {
-    if (error) console.warn('[db] push error', key, error.message);
-  });
+  )).catch(error => ({ error })).then(({ error }) => {
+    if (error) { _dbFailed.set(key, value); dbSetSyncStatus('error'); console.warn('[db] push error', key, error.message); }
+    else if (_dbFailed.delete(key) && !_dbFailed.size) dbSetSyncStatus('ok');
+  }).finally(() => _dbPending.delete(job));
+  _dbPending.add(job);
 }
+async function dbFlush() {
+  [..._dbFailed].forEach(([k, v]) => dbPush(k, v));
+  await Promise.all([..._dbPending]);
+}
+window.addEventListener('online', () => { dbFlush(); });
 
 // ── Read all from cloud → localStorage ──────────────────────
 async function dbPullAll() {
   const sb = _getClient();
   const uid = dbGetUserId();
   if (!sb || !uid) return false;
+  if (!await dbSession()) return false;   // בלי כניסה הענן מחזיר רשימה ריקה, לא שגיאה
   try {
     const { data, error } = await sb
       .from('journal_data')
@@ -72,6 +162,9 @@ async function dbPullAll() {
           typeof row.value === 'string' ? row.value : JSON.stringify(row.value));
       });
       console.log(`[db] Pulled ${data.length} keys from cloud`);
+    } else {
+      // ענן חדש וריק — מעלים אליו את מה שיש במכשיר
+      await dbPushAll(Object.keys(localStorage).filter(k => (k.startsWith('tj_') || k === 'tj-prep') && k !== DB_CFG_KEY));
     }
     return true;
   } catch(e) {
@@ -126,8 +219,8 @@ async function dbPushAll(keys) {
   keys.forEach(k => {
     const raw = localStorage.getItem(k);
     if (raw === null) return;
-    try { rows.push({ user_id: uid, data_key: k, value: JSON.parse(raw), updated_at: new Date().toISOString() }); }
-    catch {}
+    let value; try { value = JSON.parse(raw); } catch { value = raw; }   // מפתחות נשמרים כטקסט רגיל
+    rows.push({ user_id: uid, data_key: k, value, updated_at: new Date().toISOString() });
   });
   if (!rows.length) return true;
   try {
@@ -177,43 +270,15 @@ async function dbSaveSettings() {
   if (!url || !key || !uid) { toast('⚠ מלא את כל שדות הסינכרון'); return; }
   dbSaveConfig({ url, key, uid });
 
-  // Try to pull + then push existing data up
-  dbSetSyncStatus('syncing');
-  const ok = await dbPullAll();
-  if (ok) {
-    // First time: push local data to cloud so it's there
-    const allKeys = Object.keys(localStorage).filter(k => k.startsWith('tj_') || k === 'tj-prep');
-    await dbPushAll(allKeys);
-    dbSetSyncStatus('ok');
-    toast('✓ סינכרון ענן הופעל בהצלחה!');
-    document.getElementById('db-save-feedback')?.classList.add('show');
-    // Update setup code display
-    const codeDisplay = document.getElementById('db-code-display');
-    const code = dbGenSetupCode();
-    if (codeDisplay && code) {
-      codeDisplay.textContent = code;
-      document.getElementById('db-code-section')?.style.removeProperty('display');
-    }
-  } else {
-    dbSetSyncStatus('error');
-    toast('⚠ לא ניתן להתחבר ל-Supabase — בדוק URL ו-Key');
-  }
+  location.reload();      // הטעינה מחדש פותחת את חלון הכניסה ומסנכרנת
 }
 
 async function dbApplyCode() {
   const code = document.getElementById('db-setup-code')?.value.trim();
   if (!code) { toast('⚠ הדבק קוד הגדרה'); return; }
   if (!dbApplySetupCode(code)) { toast('⚠ קוד לא תקין'); return; }
-  dbSetSyncStatus('syncing');
-  const ok = await dbPullAll();
-  if (ok) {
-    dbSetSyncStatus('ok');
-    toast('✓ הגדרות הוחלו — מרענן...');
-    setTimeout(() => location.reload(), 1200);
-  } else {
-    dbSetSyncStatus('error');
-    toast('⚠ לא ניתן להתחבר — בדוק את הקוד');
-  }
+  toast('✓ ההגדרות נשמרו. מרענן');
+  setTimeout(() => location.reload(), 800);
 }
 
 function dbCopyCode() {

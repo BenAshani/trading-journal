@@ -1,19 +1,13 @@
--- יומן מסחר — Supabase Schema
--- הרץ קוד זה ב-SQL Editor של Supabase
-
-create table if not exists journal_data (
+-- יומן מסחר — מבנה מסד הנתונים. כל שורה שייכת למשתמש מחובר אחד.
+create table if not exists public.journal_data (
   user_id    text        not null,
   data_key   text        not null,
   value      jsonb,
   updated_at timestamptz not null default now(),
+  owner_id   uuid        not null default auth.uid() references auth.users(id) on delete restrict,
   primary key (user_id, data_key)
 );
-
-alter table journal_data enable row level security;
-
--- מדיניות גישה: כל אחד עם ה-anon key יכול לקרוא ולכתוב
--- (מתאים לאפליקציה אישית — רק אתה יודע את ה-user_id שלך)
-create policy "allow_all" on journal_data
-  for all
-  using (true)
-  with check (true);
+alter table public.journal_data enable row level security;
+revoke all on public.journal_data from anon;
+create policy owner_only on public.journal_data for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));

@@ -325,15 +325,22 @@ function _pushSetting(key, value) {
 // ═══════════════════════════════════════════════════════════
 //  EXPORT / IMPORT
 // ═══════════════════════════════════════════════════════════
+// מפתחות גישה לא נכנסים לקובץ הגיבוי. הם שמורים בענן ונטענים אחרי כניסה.
+const BACKUP_SKIP = new Set([SK.key, SK.fmpKey]);
 function exportData() {
   // Export every app key — anything prefixed tj_/tj- plus the legacy prep key.
   // Using a dynamic scan (instead of a fixed list) so newly added data types
   // are never silently left out of the backup.
   const exportKeys = Object.keys(localStorage).filter(k =>
-    (k.startsWith('tj_') || k.startsWith('tj-')) && k !== SK.draft && k !== DB_CFG_KEY
+    (k.startsWith('tj_') || k.startsWith('tj-')) && k !== SK.draft && k !== DB_CFG_KEY && !BACKUP_SKIP.has(k)
   );
   const data = { _version: 1, _exported: new Date().toISOString() };
-  exportKeys.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  exportKeys.forEach(k => {
+    let v = localStorage.getItem(k);
+    if (v === null) return;
+    if (k === 'tj_ibkr_cfg_v1') { try { const c = JSON.parse(v); delete c.token; v = JSON.stringify(c); } catch { return; } }
+    data[k] = v;
+  });
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -358,7 +365,14 @@ function importData() {
         const skip = new Set(['_version', '_exported']);
         const importedKeys = [];
         Object.entries(data).forEach(([k, v]) => {
-          if (!skip.has(k)) { localStorage.setItem(k, v); importedKeys.push(k); }
+          if (skip.has(k)) return;
+          if (k === 'tj_ibkr_cfg_v1') {     // גיבוי בלי מפתח לא מוחק את המפתח הקיים
+            try {
+              const inc = JSON.parse(v), cur = JSON.parse(localStorage.getItem(k) || '{}') || {};
+              if (!inc.token && cur.token) v = JSON.stringify({ ...inc, token: cur.token });
+            } catch {}
+          }
+          localStorage.setItem(k, v); importedKeys.push(k);
         });
         // Push imported data to cloud BEFORE reload, so the cloud pull-on-init
         // doesn't overwrite what we just imported with stale cloud data.
@@ -2557,65 +2571,6 @@ document.addEventListener('keydown', e => {
 });
 
 // ═══════════════════════════════════════════════════════════
-//  SEED TRADES (runs once, idempotent by seed key)
-// ═══════════════════════════════════════════════════════════
-function seedTrades() {
-  if (localStorage.getItem('seed_trades_v1')) return;
-  const seed = [
-    {
-      id: 'seed_nvdl_may27', ticker: 'NVDL', date: '2026-05-27', dir: 'Long', status: 'closed',
-      entry: 103.22, exit: 110.36, qty: 30, fee: 0, sl: 101.35,
-      realizations: [
-        { date: '2026-06-02', price: 118.61, qty: 15, pnl: 230.85 },
-        { date: '2026-06-03', price: 110.36, qty: 15, pnl: 107.10 },
-      ],
-      remainingQty: 0,
-      pnl: 337.95,
-      strategy: '', mood: '',
-      notes: 'בנק הערות:\nעבדתי לפי יומן מסחר מסודר\nהמנייה הייתה מהרשימה שלי\nעסקה שהייתי עושה שוב',
-      targets: [],
-    },
-    {
-      id: 'seed_mstr_jun1', ticker: 'MSTR', date: '2026-06-01', dir: 'Long', status: 'closed',
-      entry: 149.70, exit: 141.76, qty: 22, fee: 0, sl: 146,
-      realizations: [
-        { date: '2026-06-04', price: 141.76, qty: 22, pnl: -174.68 },
-      ],
-      remainingQty: 0,
-      pnl: -174.68,
-      strategy: '', mood: '',
-      notes: 'בנק הערות:\nעבדתי לפי יומן מסחר מסודר\nהמנייה הייתה מהרשימה שלי\nעסקת FOMO\n\nנקודות לשיפור:\nהיה לי סטופ שלא עבד בזמן שעות המסחר הלא רציפות. יצאתי מהעסקה מפי 2 מהסיכון בגלל שלא ידעתי איך להתנהל במצב שבו המנייה ירדת מתחת לסטופ בפרי מרקט',
-      targets: [],
-    },
-    {
-      id: 'seed_ugl_jun3', ticker: 'UGL', date: '2026-06-03', dir: 'Long', status: 'closed',
-      entry: 54.50, exit: 54.08, qty: 120, fee: 0, sl: 54.08,
-      realizations: [
-        { date: '2026-06-03', price: 54.08, qty: 120, pnl: -50.40 },
-      ],
-      remainingQty: 0,
-      pnl: -50.40,
-      strategy: '', mood: '', notes: '', targets: [],
-    },
-    {
-      id: 'seed_nvdl_jun4', ticker: 'NVDL', date: '2026-06-04', dir: 'Long', status: 'closed',
-      entry: 106.53, exit: 104.07, qty: 45, fee: 0, sl: 104.08,
-      realizations: [
-        { date: '2026-06-05', price: 104.07, qty: 45, pnl: -110.70 },
-      ],
-      remainingQty: 0,
-      pnl: -110.70,
-      strategy: '', mood: '',
-      notes: 'בנק הערות:\nהמנייה הייתה מהרשימה שלי\nלא עבדתי לפי יומן מסחר מסודר\nעסקת FOMO',
-      targets: [],
-    },
-  ];
-  seed.forEach(t => { if (!trades.find(x => x.id === t.id)) trades.unshift(t); });
-  sv(SK.trades, trades);
-  localStorage.setItem('seed_trades_v1', '1');
-}
-
-// ═══════════════════════════════════════════════════════════
 //  INIT
 // ═══════════════════════════════════════════════════════════
 // תיקון נתונים היסטוריים: סטטוסים בעברית ('סגורה'/'פתוחה') שלא זוהו ע"י
@@ -2656,6 +2611,7 @@ function migrateRiskUnits() {
 async function init() {
   // Sync from cloud before loading (if configured)
   if (typeof dbIsReady === 'function' && dbIsReady()) {
+    await dbRequireLogin();
     if (typeof dbSetSyncStatus === 'function') dbSetSyncStatus('syncing');
     const ok = await dbPullAll();
     if (typeof dbSetSyncStatus === 'function') dbSetSyncStatus(ok ? 'ok' : 'error');
@@ -2670,7 +2626,6 @@ async function init() {
   portfolio   = ld(portKey());
   applyPortOwnerUI();
   watchlist   = ld(SK.watchlist);
-  seedTrades();
   migrateTrades();
   migrateRiskUnits();
   document.getElementById('f-date').value = today();

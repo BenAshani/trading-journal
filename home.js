@@ -7,6 +7,7 @@
 
 (function () {
   const HOME_KEY = 'tj_home_v1';
+  const AI_KEY = 'tj_ai_analysis_v1';
   const FAMILY = {
     index:   { label: 'מדד',          shades: ['#248A3D', '#67C17A', '#A8DDB5'] },
     bigtech: { label: 'טק גדול',      shades: ['#5856D6', '#B9A6F5', '#8E8CE8'] },
@@ -78,9 +79,11 @@
   async function loadAI() {
     if (ai || loadingAI) return;
     loadingAI = true;
-    try {
+    // הניתוח אישי, ולכן נשמר בענן ולא כקובץ ציבורי באתר
+    try { ai = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); } catch {}
+    if (!ai) try {
       const r = await fetch('ai-analysis.json?t=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) ai = await r.json();
+      if (r.ok) { ai = await r.json(); if (typeof sv === 'function') sv(AI_KEY, ai); }
     } catch (e) { console.warn('[home] ai-analysis.json', e); }
     loadingAI = false;
     if (!ai) ai = { groups: {}, owners: {} };

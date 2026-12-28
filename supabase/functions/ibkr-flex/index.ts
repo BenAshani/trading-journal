@@ -1,56 +1,54 @@
-// ═══════════════════════════════════════════════════════════
-//  ibkr-flex — Supabase Edge Function
-//  Proxy ל-Flex Web Service של IBKR (הדפדפן לא יכול לקרוא ישירות בגלל CORS).
-//  זרימה דו-שלבית של IBKR: SendRequest → ReferenceCode → GetStatement (עם retry).
-//  פריסה: supabase functions deploy ibkr-flex --no-verify-jwt
-//  או הדבקה ידנית ב-Dashboard → Edge Functions → New Function בשם ibkr-flex.
-// ═══════════════════════════════════════════════════════════
+// ibkr-flex — מושך דוח Flex מ-IBKR עבור המשתמש המחובר.
+// המפתח וה-Query ID נקראים מהנתונים של המשתמש עצמו (דרך RLS), ולא עוברים בכתובת.
+// חובה לפרוס עם אימות JWT פעיל.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-
 const BASE = 'https://gdcdyn.interactivebrokers.com/Universal/servlet/FlexStatementService';
 const UA = { 'User-Agent': 'trading-journal/1.0' };
 
+const fail = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const xmlOut = (body: string, status = 200) =>
+  new Response(body, { status, headers: { ...CORS, 'Content-Type': 'text/xml; charset=utf-8' } });
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return fail(405, 'use POST');
 
-  const url = new URL(req.url);
-  const t = url.searchParams.get('t');
-  const q = url.searchParams.get('q');
-  if (!t || !q) {
-    return new Response(JSON.stringify({ error: 'missing t (token) or q (queryId)' }),
-      { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
-  }
+  const auth = req.headers.get('Authorization') || '';
+  const apikey = req.headers.get('apikey') || '';
+  const project = Deno.env.get('SUPABASE_URL');
 
   try {
-    // שלב 1: בקשת הפקת דוח
-    const sendRes = await fetch(`${BASE}.SendRequest?t=${encodeURIComponent(t)}&q=${encodeURIComponent(q)}&v=3`, { headers: UA });
-    const sendXml = await sendRes.text();
-    const refCode = sendXml.match(/<ReferenceCode>([^<]+)<\/ReferenceCode>/)?.[1];
-    const stmtUrl = sendXml.match(/<Url>([^<]+)<\/Url>/)?.[1] || `${BASE}.GetStatement`;
-    if (!refCode) {
-      // שגיאה מ-IBKR (טוקן שגוי, query לא קיים וכו') — מחזירים כמו שהיא לפרסור בצד הלקוח
-      return new Response(sendXml, { status: 502, headers: { ...CORS, 'Content-Type': 'text/xml; charset=utf-8' } });
-    }
+    // מי שלא מחובר (כולל מי שיש לו רק את המפתח הציבורי) נעצר כאן
+    const who = await fetch(`${project}/auth/v1/user`, { headers: { Authorization: auth, apikey } });
+    if (!who.ok) return fail(401, 'not signed in');
 
-    // שלב 2: משיכת הדוח — IBKR לפעמים צריך כמה שניות להפיק אותו
+    const row = await fetch(
+      `${project}/rest/v1/journal_data?data_key=eq.tj_ibkr_cfg_v1&select=value&limit=1`,
+      { headers: { Authorization: auth, apikey } });
+    const cfg = row.ok ? (await row.json())[0]?.value : null;
+    const t = cfg?.token, q = cfg?.queryId;
+    if (!t || !q) return fail(400, 'missing IBKR token or Query ID in settings');
+
+    const sendXml = await (await fetch(
+      `${BASE}.SendRequest?t=${encodeURIComponent(t)}&q=${encodeURIComponent(q)}&v=3`, { headers: UA })).text();
+    const ref = sendXml.match(/<ReferenceCode>([^<]+)<\/ReferenceCode>/)?.[1];
+    if (!ref) return xmlOut(sendXml, 502);          // שגיאה של IBKR, מתורגמת בצד האתר
+
+    // IBKR צריך לפעמים כמה שניות להפיק את הדוח
     for (let i = 0; i < 8; i++) {
       await new Promise(r => setTimeout(r, i === 0 ? 1000 : 2000));
-      const stRes = await fetch(`${stmtUrl}?t=${encodeURIComponent(t)}&q=${encodeURIComponent(refCode)}&v=3`, { headers: UA });
-      const xml = await stRes.text();
-      const inProgress = xml.includes('<ErrorCode>1019</ErrorCode>') || xml.includes('generation in progress');
-      if (!inProgress) {
-        return new Response(xml, { headers: { ...CORS, 'Content-Type': 'text/xml; charset=utf-8' } });
-      }
+      const xml = await (await fetch(
+        `${BASE}.GetStatement?t=${encodeURIComponent(t)}&q=${encodeURIComponent(ref)}&v=3`, { headers: UA })).text();
+      if (!xml.includes('<ErrorCode>1019</ErrorCode>') && !xml.includes('generation in progress')) return xmlOut(xml);
     }
-    return new Response(JSON.stringify({ error: 'IBKR statement generation timed out' }),
-      { status: 504, headers: { ...CORS, 'Content-Type': 'application/json' } });
-  } catch (e) {
-    return new Response(JSON.stringify({ error: String(e?.message || e) }),
-      { status: 500, headers: { ...CORS, 'Content-Type': 'application/json' } });
+    return fail(504, 'IBKR statement generation timed out');
+  } catch {
+    return fail(500, 'IBKR request failed');         // בלי פרטים, כדי שהכתובת עם המפתח לא תדלוף
   }
 });

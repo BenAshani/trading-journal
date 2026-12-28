@@ -24,11 +24,24 @@
 <link rel="stylesheet" href="tokens.css?v=20261111a">
 <link rel="stylesheet" href="styles.css?v=20261111b">
 <link rel="stylesheet" href="theme-ios.css?v=20261111d">
-<link rel="stylesheet" href="theme-pages.css?v=20261228a">
+<link rel="stylesheet" href="theme-pages.css?v=20261228b">
 <link rel="stylesheet" href="tax.css?v=20261215a">
 </head>
 <body>
 <div id="toast"></div>
+
+<!-- כניסה: מוצג רק כשסינכרון הענן מוגדר ואין משתמש מחובר -->
+<div id="login" class="login" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
+  <form id="login-form" class="login-card">
+    <h1 id="login-title">כניסה ליומן</h1>
+    <p id="login-help" hidden>הסיסמה תשמש אותך בכל המכשירים. כדאי לשמור אותה במנהל הסיסמאות.</p>
+    <label><span>מייל</span><input id="login-email" type="email" name="email" autocomplete="username" dir="ltr" readonly></label>
+    <label><span>סיסמה</span><input id="login-pass" type="password" name="password" autocomplete="current-password" dir="ltr" required></label>
+    <p id="login-msg" class="login-msg" role="alert"></p>
+    <button id="login-go" type="submit" class="btn-p">להיכנס</button>
+    <button id="login-swap" type="button" class="login-swap">פעם ראשונה? לבחור סיסמה</button>
+  </form>
+</div>
 
 <!-- Settings Overlay -->
 <div class="overlay" id="settings-overlay">
@@ -52,6 +65,7 @@
         <div class="set-actions">
           <button class="btn-p" onclick="dbSaveSettings()"><i class="ti ti-cloud-upload"></i>הפעל סינכרון</button>
           <span class="settings-saved" id="db-save-feedback"><i class="ti ti-check"></i>פעיל!</span>
+          <button class="btn-s" onclick="dbLogout()"><i class="ti ti-logout"></i>להתנתק מהמכשיר</button>
         </div>
       </div>
 
@@ -84,8 +98,7 @@
         </div>
         <div id="ibkr-accounts" class="set-accounts" style="display:none"></div>
         <details class="set-details">
-          <summary>מתקדם — Proxy ודיבאג</summary>
-          <label class="set-field"><span>כתובת Proxy (ריק = מזוהה אוטומטית מ-Supabase)</span><input type="text" class="settings-input ltr" id="ibkr-proxy" placeholder="https://xxxx.supabase.co/functions/v1/ibkr-flex"></label>
+          <summary>מתקדם — דיבאג</summary>
           <label class="set-check"><input type="checkbox" id="ibkr-debug">מצב דיבאג — הצג תשובה גולמית מ-IBKR</label>
         </details>
         <div class="set-actions">
@@ -583,14 +596,14 @@
 
 <!-- cache-bust: העלה את המספר בכל שינוי קוד כדי שהדפדפן יטען גרסה טרייה ולא מהמטמון -->
 <script src="config.js?v=20260728"></script>
-<script src="db.js?v=20261117a"></script>
-<script src="app.js?v=20261228a"></script>
+<script src="db.js?v=20261228b"></script>
+<script src="app.js?v=20261228b"></script>
 <script src="prep.js?v=20261118a"></script>
 <script src="analysis.js?v=20261118a"></script>
-<script src="ibkr.js?v=20261228a"></script>
+<script src="ibkr.js?v=20261228b"></script>
 <script src="bench.js?v=20261118b"></script>
 <script src="tax.js?v=20261215a"></script>
-<script src="home.js?v=20261228a"></script>
+<script src="home.js?v=20261228b"></script>
 
 <script>
 function toggleTheme() {

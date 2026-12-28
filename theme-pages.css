@@ -897,3 +897,18 @@
 .ibkr-prop-row:has(.ibkr-plan-pick) { flex-wrap: wrap; }
 .ibkr-plan-pick { flex: 1 0 100%; display: grid; gap: 6px; font-size: 14px; color: var(--color-text-primary); }
 .ibkr-plan-pick select { width: 100%; min-height: 44px; font-size: 16px; }
+
+/* ── כניסה ── */
+.login { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--color-bg-base); overflow: auto; }
+.login[hidden] { display: none; }
+.login-card { width: min(100%, 380px); display: grid; gap: 16px; }
+.login-card h1 { margin: 0; font-size: 30px; }
+.login-card p { margin: 0; line-height: 1.55; color: var(--color-text-secondary); }
+.login-card label { display: grid; gap: 6px; font-size: 14px; }
+.login-card input { height: 48px; padding: 0 14px; font-size: 16px; border-radius: 12px; border: 1px solid var(--color-border-default); background: var(--color-bg-elevated); color: var(--color-text-primary); }
+.login-card input[readonly] { opacity: 0.7; }
+.login-card input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.login-card .btn-p { min-height: 48px; justify-content: center; font-size: 16px; }
+.login-card .btn-p:disabled { opacity: 0.6; }
+.login-card .login-msg { color: var(--red); min-height: 1.55em; }
+.login-swap { min-height: 44px; border: 0; background: none; color: var(--color-accent); font: inherit; cursor: pointer; }

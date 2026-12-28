@@ -32,8 +32,6 @@ function ibkrIsConfigured() {
 }
 // כתובת ה-proxy: אם לא הוגדרה ידנית — נגזרת אוטומטית מפרויקט ה-Supabase הקיים
 function ibkrProxyUrl() {
-  const c = ibkrGetCfg();
-  if (c.proxyUrl) return c.proxyUrl.replace(/\/+$/, '');
   const db = (typeof dbGetConfig === 'function') ? dbGetConfig() : null;
   if (db && db.url) return db.url.replace(/\/+$/, '') + '/functions/v1/ibkr-flex';
   return '';
@@ -93,11 +91,15 @@ async function ibkrSync(attempt = 0) {
   ibkrLastError = '';
   ibkrSetChip('syncing', 'מסנכרן...');
   try {
-    const url = ibkrProxyUrl() + '?t=' + encodeURIComponent(cfg.token) + '&q=' + encodeURIComponent(cfg.queryId);
-    const headers = {};
-    const db = (typeof dbGetConfig === 'function') ? dbGetConfig() : null;
-    if (db && db.key) { headers['apikey'] = db.key; headers['Authorization'] = 'Bearer ' + db.key; }
-    const res = await fetch(url, { headers });
+    // השרת קורא את מפתח ה-IBKR ישירות מהנתונים של המשתמש המחובר, כך שהמפתח
+    // לא עובר בכתובת ולא נשמר ביומני השרת.
+    await dbFlush();
+    const session = await dbSession();
+    if (!session) throw new Error('HTTP 401: not signed in');
+    const res = await fetch(ibkrProxyUrl(), {
+      method: 'POST',
+      headers: { apikey: dbGetConfig().key, Authorization: 'Bearer ' + session.access_token },
+    });
     const text = await res.text();
     ibkrLastRaw = text;
     if (cfg.debug) {
@@ -155,7 +157,7 @@ function ibkrFriendlyError(msg) {
   else if (/HTTP 404/.test(msg))
     hint = 'פונקציית ה-proxy לא נמצאה ב-Supabase — ודא שפרסת פונקציה בשם ibkr-flex בדיוק.';
   else if (/HTTP 401|HTTP 403|JWT/i.test(msg))
-    hint = 'בעיית הרשאה מול Supabase — ודא שסינכרון הענן מוגדר בהגדרות, או פרוס את הפונקציה עם --no-verify-jwt.';
+    hint = 'בעיית הרשאה מול Supabase — רענן את הדף והיכנס שוב.';
   return hint ? hint + '\n\n— פרטים טכניים —\n' + msg : msg;
 }
 
@@ -877,11 +879,8 @@ function ibkrFillSettings() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
   set('ibkr-token', c.token);
   set('ibkr-query', c.queryId);
-  set('ibkr-proxy', c.proxyUrl);
   const dbg = document.getElementById('ibkr-debug');
   if (dbg) dbg.checked = !!c.debug;
-  const proxyEl = document.getElementById('ibkr-proxy');
-  if (proxyEl && !c.proxyUrl) proxyEl.placeholder = ibkrProxyUrl() || 'https://xxxx.supabase.co/functions/v1/ibkr-flex';
   ibkrRenderAccountMap();
   ibkrFillDebugPanel();
 }
@@ -936,7 +935,6 @@ function ibkrSaveSettings() {
   const cfg = ibkrGetCfg();
   cfg.token    = val('ibkr-token');
   cfg.queryId  = val('ibkr-query');
-  cfg.proxyUrl = val('ibkr-proxy');
   cfg.debug    = !!document.getElementById('ibkr-debug')?.checked;
   ibkrSaveCfg(cfg);
   const fb = document.getElementById('ibkr-saved');
