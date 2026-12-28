@@ -1,7 +1,7 @@
 /*
   home.js — עמוד הבית של Bloomfield Capital
   ההחזקות (מפת אריחים + רשימה), המסקנה של היום, המשימות ותכנון החלוקה.
-  התוכן של ה-AI (מסקנה, שאלות, תוכנית) נטען מ-ai-analysis.json, שמתעדכן כל יום מסחר.
+  התוכן של ה-AI (מסקנה, שאלות, תוכנית) נשמר בענן במפתח tj_ai_analysis_v1.
   התשובות, המשימות שסומנו והיעדים נשמרים ב-tj_home_v1 (מסונכרן לענן דרך sv).
 */
 
@@ -17,7 +17,7 @@
   };
   const LIGHT_TEXT_ON = ['#248A3D', '#5856D6', '#C93400', '#0F7C8F'];
 
-  let ai = null;           // ai-analysis.json
+  let ai = null;           // tj_ai_analysis_v1
   let loadingAI = false;
   let view = 'overview';   // overview | tasks | positions | companies | builder | ideas | alerts
   let tmMode = 'family';   // family | loss
@@ -76,15 +76,11 @@
     saveState(s);
   }
 
-  async function loadAI() {
+  function loadAI() {
     if (ai || loadingAI) return;
     loadingAI = true;
     // הניתוח אישי, ולכן נשמר בענן ולא כקובץ ציבורי באתר
     try { ai = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); } catch {}
-    if (!ai) try {
-      const r = await fetch('ai-analysis.json?t=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) { ai = await r.json(); if (typeof sv === 'function') sv(AI_KEY, ai); }
-    } catch (e) { console.warn('[home] ai-analysis.json', e); }
     loadingAI = false;
     if (!ai) ai = { groups: {}, owners: {} };
     migrateMarks();
