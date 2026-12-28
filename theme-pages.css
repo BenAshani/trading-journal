@@ -892,3 +892,8 @@
   .bench-num b { font-size: 22px; }
   .bench-chart { height: 220px; }
 }
+
+/* כמה תכנונים מתאימים לאותו ביצוע — בחירה בשורה משלה */
+.ibkr-prop-row:has(.ibkr-plan-pick) { flex-wrap: wrap; }
+.ibkr-plan-pick { flex: 1 0 100%; display: grid; gap: 6px; font-size: 14px; color: var(--color-text-primary); }
+.ibkr-plan-pick select { width: 100%; min-height: 44px; font-size: 16px; }

@@ -15,6 +15,7 @@ const IBKR_SEEN_CAP  = 3000;
 let ibkrProposals    = [];
 let ibkrLastExecs    = [];   // הביצועים מהסנכרון האחרון — לבנייה מחדש כשמשנים ניתוב
 let ibkrDestOverride = {};   // execId → 'trades'|'port' — עקיפה ידנית מהתצוגה המקדימה
+let ibkrPlanChoice   = {};   // execId → מזהה תכנון או 'none' — כשכמה תכנונים מתאימים
 let ibkrLastRaw      = '';
 let ibkrLastError    = '';
 let ibkrLastCash     = null; // מזומן שחולץ מהדוח האחרון (לפני שמירה)
@@ -110,6 +111,7 @@ async function ibkrSync(attempt = 0) {
     localStorage.setItem(IBKR_LAST_KEY, String(Date.now()));
     ibkrLastExecs = execs;
     ibkrDestOverride = {};
+    ibkrPlanChoice = {};
     ibkrRememberAccounts(execs);
     ibkrApplyCash();
     ibkrProposals = ibkrBuildProposals(execs);
@@ -386,30 +388,38 @@ function ibkrBuildProposals(execs) {
     proposals.push({ kind: full ? 'close' : 'partial', dest: 'trades', exec: ex, tradeId: t.id, qty, pnl, checked: true });
   }
 
-  // תכנון עסקה שתואם את הביצוע: אותו טיקר + אותו תאריך, טרם הומר,
-  // וכיוון תואם (אם הוגדר בתכנון). התאמת כמות לא נדרשת — המחירים/כמות
-  // הנכונים נלקחים מהברוקר.
-  function planMatch(ex, dir) {
-    if (typeof prepLoad !== 'function') return null;
+  // תכנונים שמתאימים לביצוע: אותו טיקר וכיוון, טרם הומרו, ונכתבו עד יום הביצוע.
+  // תכנון נשאר בתוקף עד שמבצעים אותו או מוחקים אותו. התאמת כמות לא נדרשת —
+  // המחירים/כמות הנכונים נלקחים מהברוקר.
+  // תוצאה אחת = התאמה. כמה תוצאות = ספק: לא מנחשים, המשתמש בוחר בתצוגה המקדימה.
+  const usedPlans = new Set();
+  function planMatches(ex, dir) {
+    if (typeof prepLoad !== 'function') return [];
     const ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
     let plans = [];
-    try { plans = prepLoad(); } catch (e) { return null; }
-    return plans.find(p =>
-      !p.convertedTo &&
-      (p.ticker || '').toUpperCase() === ex.ticker &&
-      (p.entryDate || (p.createdAt ? ymd(p.createdAt) : '')) === ex.date &&
-      (!p.dir || p.dir === dir)
-    ) || null;
+    try { plans = prepLoad(); } catch (e) { return []; }
+    return plans.filter(p => {
+      if (p.convertedTo || usedPlans.has(p.id)) return false;
+      if ((p.ticker || '').toUpperCase() !== ex.ticker || (p.dir && p.dir !== dir)) return false;
+      const made = p.createdAt ? ymd(p.createdAt) : '';
+      const from = [made, p.entryDate || ''].filter(Boolean).sort()[0] || '';
+      return !!from && from <= ex.date;
+    });
   }
 
   function newTradeProp(ex, dir) {
     workTrades.unshift({ id: 'ibkr_' + ex.id, ticker: ex.ticker, date: ex.date, dir, status: 'open',
                          entry: ex.price, qty: ex.qty, remainingQty: ex.qty });
-    const plan = planMatch(ex, dir);
+    const found = planMatches(ex, dir);
+    const picked = found.find(p => p.id === ibkrPlanChoice[ex.id]);
+    const plan = picked || (found.length === 1 && ibkrPlanChoice[ex.id] !== 'none' ? found[0] : null);
+    const options = found.length > 1 ? found.map(p => ({ id: p.id, note: p.gradeNote || '', date: p.entryDate || '' })) : null;
     if (plan) {
-      proposals.push({ kind: 'plan-new', dest: 'trades', dir, exec: ex, planId: plan.id, planNote: plan.gradeNote || '', checked: true });
+      usedPlans.add(plan.id);
+      proposals.push({ kind: 'plan-new', dest: 'trades', dir, exec: ex, planId: plan.id, planNote: plan.gradeNote || '', planOptions: options, checked: true });
     } else {
-      proposals.push({ kind: 'new', dest: 'trades', dir, exec: ex, checked: true });
+      // בספק — לא מסומן עד שבוחרים תכנון או "בלי תכנון"
+      proposals.push({ kind: 'new', dest: 'trades', dir, exec: ex, planOptions: options, checked: !options || ibkrPlanChoice[ex.id] === 'none' });
     }
   }
 
@@ -567,7 +577,7 @@ function ibkrOpenPreview() {
     let dirTxt, sideCell;
     if (p.kind === 'new' || p.kind === 'plan-new') {
       dirTxt = p.dir === 'Long' ? 'קנייה — Long' : 'מכירה בחסר — Short';
-      if (p.kind === 'plan-new') dirTxt += ' · מתכנון' + (p.planNote ? ': ' + p.planNote : '') + ' — סטופ/יעדים/הערות יועברו';
+      if (p.kind === 'plan-new') dirTxt += ' · מתכנון' + (p.planNote ? ': ' + ibkrEsc(p.planNote) : '') + ' — סטופ/יעדים/הערות יועברו';
       sideCell = `<div class="ibkr-prop-qty">${qty} × $${ex.price}</div>
         <div class="ibkr-prop-pnl" style="color:${p.dir === 'Long' ? green : red}">${p.dir === 'Long' ? '▲ LONG' : '▼ SHORT'}</div>`;
     } else if (p.kind === 'update' || p.kind === 'update-exit') {
@@ -611,10 +621,23 @@ function ibkrOpenPreview() {
       </div>
       ${destToggle}
       <div class="ibkr-prop-side">${sideCell}<div class="ibkr-prop-meta ibkr-meta-mobile">${ex.date}</div></div>
+      ${p.planOptions ? `<label class="ibkr-plan-pick" onclick="event.stopPropagation()">יש כמה תכנונים ל-${ex.ticker}. איזה מהם ביצעת?
+          <select class="settings-input" onchange="ibkrSetPlan('${ex.id}',this.value)">
+            <option value="">לבחור תכנון</option>
+            ${p.planOptions.map(o => `<option value="${o.id}" ${p.planId === o.id ? 'selected' : ''}>${ibkrEsc(o.date + (o.note ? ' · ' + o.note : ''))}</option>`).join('')}
+            <option value="none" ${ibkrPlanChoice[ex.id] === 'none' ? 'selected' : ''}>אף אחד מהם</option>
+          </select></label>` : ''}
     </div>`;
   }).join('');
   ibkrUpdateFoot();
   document.getElementById('ibkr-preview-overlay').classList.add('open');
+}
+
+const ibkrEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function ibkrSetPlan(execId, planId) {
+  if (planId) ibkrPlanChoice[execId] = planId; else delete ibkrPlanChoice[execId];
+  ibkrProposals = ibkrBuildProposals(ibkrLastExecs);
+  ibkrOpenPreview();
 }
 
 // שינוי יעד לשורה — בנייה מחדש של כל ההצעות (כדי שהרצף יישאר עקבי)
@@ -795,6 +818,7 @@ function ibkrApply() {
   ibkrSaveSeen(seen);
   ibkrProposals = [];
   ibkrDestOverride = {};
+  ibkrPlanChoice = {};
 
   if (tradesDirty) sv(SK.trades, trades);
   if (portDirty)   saveMyPortfolio(myPort);
@@ -832,6 +856,7 @@ function ibkrHandleFile(input) {
       if (!execs.length) { toast(ibkrLastCash ? '✓ המזומן עודכן — אין עסקאות בקובץ' : '⚠ לא נמצאו עסקאות בקובץ'); return; }
       ibkrLastExecs = execs;
       ibkrDestOverride = {};
+      ibkrPlanChoice = {};
       ibkrRememberAccounts(execs);
       ibkrProposals = ibkrBuildProposals(execs);
       if (!ibkrProposals.length) { toast('אין עסקאות חדשות — הכל כבר ביומן'); return; }
@@ -932,6 +957,7 @@ async function ibkrResetSeen() {
   localStorage.removeItem(IBKR_LAST_KEY);
   closeSettings();
   ibkrDestOverride = {};
+  ibkrPlanChoice = {};
   if (ibkrLastExecs.length) {
     ibkrProposals = ibkrBuildProposals(ibkrLastExecs);
   } else {

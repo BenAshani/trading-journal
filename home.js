@@ -42,6 +42,32 @@
     if (typeof sv === 'function') sv(HOME_KEY, s);
     else localStorage.setItem(HOME_KEY, JSON.stringify(s));
   }
+  // משימה מזוהה לפי התוכן שלה ולא לפי המיקום ברשימה — כך סימון "בוצע" לא
+  // עובר למשימה אחרת כשקובץ הניתוח מתעדכן.
+  function hash(text) {
+    let h = 5381;
+    for (const ch of String(text).trim()) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+    return h.toString(36);
+  }
+  const taskKey = text => 't_' + hash(text);
+  const verdictKey = v => 'v_' + hash(v.text);
+  // המרה חד-פעמית של סימונים ישנים (לפי מיקום). בטוחה רק מול הקובץ שלפיו סומנו.
+  function migrateMarks() {
+    if (!ai || !ai.owners || !String(ai.updatedAt || '').startsWith('2026-11-11')) return;
+    const s = state(); let dirty = false;
+    ['me', 'dad'].forEach(o => {
+      const od = ai.owners[o], st = s[o];
+      if (!od || !st) return;
+      const move = (bag, from, to) => {
+        if (!bag || !(from in bag)) return;
+        if (!(to in bag)) bag[to] = bag[from];
+        delete bag[from]; dirty = true;
+      };
+      (od.plan || []).forEach((step, si) => step.items.forEach((t, ii) => move(st.done, si + ':' + ii, taskKey(t))));
+      (od.verdicts || []).forEach((v, i) => { move(st.done, 'v:' + i, verdictKey(v)); move(st.added, String(i), verdictKey(v)); });
+    });
+    if (dirty) saveState(s);
+  }
   function patch(path, value) {
     const s = state();
     s[owner] = s[owner] || {};
@@ -58,6 +84,7 @@
     } catch (e) { console.warn('[home] ai-analysis.json', e); }
     loadingAI = false;
     if (!ai) ai = { groups: {}, owners: {} };
+    migrateMarks();
     renderHome();
   }
 
@@ -167,7 +194,7 @@
     const st = (state()[owner] || {}).added || {};
     const tone = { warn: '#F2662E', info: '#64A8FF', calm: '#8DB3EA' };
     return (od.verdicts || []).map((v, i) => {
-      const on = !!st[i];
+      const on = !!st[verdictKey(v)];
       return `<div class="bc-verdict"><span class="bc-vdot" style="background:${tone[v.tone] || '#8DB3EA'}"></span>
         <span class="bc-vtext">${esc(v.text)}</span>
         <button type="button" class="bc-pill ${on ? 'on' : ''}" aria-pressed="${on}" onclick="bcHome.addVerdict(${i})">${on ? 'נוסף למשימות' : '+ למשימה'}</button></div>`;
@@ -179,8 +206,8 @@
     const ans = s.answers || {}, done = s.done || {}, added = s.added || {};
     const qOpen = (od.questions || []).filter(q => ans[q.id] == null).length;
     let total = 0, doneN = 0;
-    (od.plan || []).forEach((step, si) => step.items.forEach((_, ii) => { total++; if (done[si + ':' + ii]) doneN++; }));
-    (od.verdicts || []).forEach((v, i) => { if (added[i]) { total++; if (done['v:' + i]) doneN++; } });
+    (od.plan || []).forEach((step, si) => step.items.forEach(t => { total++; if (done[taskKey(t)]) doneN++; }));
+    (od.verdicts || []).forEach(v => { const k = verdictKey(v); if (added[k]) { total++; if (done[k]) doneN++; } });
     return { qOpen, total, doneN, pending: qOpen + total - doneN };
   }
 
@@ -203,11 +230,11 @@
       const d = !!done[key];
       return `<button type="button" class="bc-check ${d ? 'done' : ''}" aria-pressed="${d}" onclick="bcHome.toggle('${key}')"><span class="bc-box">${d ? '<i class="ti ti-check"></i>' : ''}</span><span>${esc(text)}</span></button>`;
     };
-    const addedItems = (od.verdicts || []).map((v, i) => added[i] ? check('v:' + i, v.text) : '').join('');
+    const addedItems = (od.verdicts || []).map(v => added[verdictKey(v)] ? check(verdictKey(v), v.text) : '').join('');
     const steps = (od.plan || []).map((step, si) => {
-      const n = step.items.filter((_, ii) => done[si + ':' + ii]).length;
+      const n = step.items.filter(t => done[taskKey(t)]).length;
       return `<div class="bc-step"><div class="bc-step-head"><span class="bc-chip">${esc(step.when)}</span><span class="bc-muted">${n} מתוך ${step.items.length}</span></div>
-        ${step.items.map((t, ii) => check(si + ':' + ii, t)).join('')}</div>`;
+        ${step.items.map(t => check(taskKey(t), t)).join('')}</div>`;
     }).join('');
     const prog = c.total ? Math.round(c.doneN / c.total * 100) : 0;
     return `<section class="bc-card bc-tasks">
@@ -450,7 +477,7 @@
     },
     answer: (id, i) => { const cur = ((state()[owner] || {}).answers || {})[id]; patch('answers', { [id]: cur === i ? null : i }); renderHome(); },
     toggle: key => { const cur = ((state()[owner] || {}).done || {})[key]; patch('done', { [key]: !cur }); renderHome(); },
-    addVerdict: i => { const cur = ((state()[owner] || {}).added || {})[i]; patch('added', { [i]: !cur }); renderHome(); },
+    addVerdict: i => { const v = ((ownerData() || {}).verdicts || [])[i]; if (!v) return; const k = verdictKey(v); const cur = ((state()[owner] || {}).added || {})[k]; patch('added', { [k]: !cur }); renderHome(); },
     target: (id, v) => { patch('targets', { [id]: Math.max(0, Math.min(100, Math.round(v * 10) / 10)) }); renderHome(); },
     notif: id => {
       const s = state();

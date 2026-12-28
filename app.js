@@ -521,7 +521,14 @@ function nav(page, btn) {
     portfolio: loadPortfolio,
     prep:      () => { if (typeof prepRender === 'function') prepRender(); },
     tax:       () => { if (typeof taxRender === 'function') taxRender(); },
-    add:       () => { if (!editTradeId) { resetForm(); loadDraft(); } },
+    add:       () => {
+      if (btn === 'edit') return;          // editTrade כבר מילא את הטופס
+      // "עסקה חדשה" תמיד מתחילה מטופס נקי — אחרת השמירה דורסת את העסקה שנערכה קודם
+      const left = editTradeId && trades.find(t => t.id === editTradeId);
+      if (editTradeId) clearTimeout(autosaveTimeout);
+      resetForm(); loadDraft();
+      if (left) toast('יצאת מהעריכה של ' + left.ticker + '. השינויים בה לא נשמרו');
+    },
   };
   actions[page]?.();
 }
@@ -1266,6 +1273,7 @@ function saveTrade() {
   }
 
   const trade = {
+    ...(existing || {}),   // שומר גם מה שאין לו שדה בטופס: יומן רכישות, מקור, קישור לתכנון
     id: editTradeId || Date.now().toString(), ticker, date, dir, status, entry, exit, qty, fee, pnl,
     // יחידת הסיכון "ננעלת" על העסקה בעת הפתיחה — עריכה משמרת אותה — כדי
     // שכל עסקה תשתייך ליומן הנכון גם אחרי שמחליפים יחידת סיכון בהגדרות
@@ -1327,7 +1335,7 @@ function editTrade(id) {
   setGrade(t.grade || '1');
   Object.entries(map).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
 
-  nav('add', null);
+  nav('add', 'edit');
   renderTargets();
   calcFormPnl();
 }
