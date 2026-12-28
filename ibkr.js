@@ -96,10 +96,11 @@ async function ibkrSync(attempt = 0) {
     await dbFlush();
     const session = await dbSession();
     if (!session) throw new Error('HTTP 401: not signed in');
-    const res = await fetch(ibkrProxyUrl(), {
-      method: 'POST',
-      headers: { apikey: dbGetConfig().key, Authorization: 'Bearer ' + session.access_token },
-    });
+    const headers = { apikey: dbGetConfig().key, Authorization: 'Bearer ' + session.access_token };
+    let res = await fetch(ibkrProxyUrl(), { method: 'POST', headers });
+    // זמני: עד שהפונקציה בשרת תעודכן, הגרסה הישנה שלה מחכה למפתח בכתובת
+    if (res.status === 400 && /missing t /.test(await res.clone().text()))
+      res = await fetch(ibkrProxyUrl() + '?t=' + encodeURIComponent(cfg.token) + '&q=' + encodeURIComponent(cfg.queryId), { headers });
     const text = await res.text();
     ibkrLastRaw = text;
     if (cfg.debug) {
