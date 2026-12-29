@@ -18,7 +18,7 @@ const Calc = {
     // סטופ שהוזז לרווח אינו הסטופ של הכניסה
     const sl = r.sl && (r.sl >= r.entry) === !!s ? +r.sl : null, end = x.length ? x.map((q) => q.d).sort().at(-1) : null;
     const same = {}; x.forEach((q) => { const k = q.d + '|' + q.px.toFixed(2); (same[k] ||= [q.d, 0, q.px])[1] += q.q; });
-    return { id: String(r.id), r, t: r.ticker, s, d: r.date, e: +r.entry, q: +r.qty, left: open ? this.left(r) : 0, sl, stop: r.sl ? +r.sl : null, p: +p || 0, g: String(r.grade || ''), x: Object.values(same), parts: x, open, known, end, h: known && end ? Math.max(0, gapDays(r.date, end)) : -1, w: this.words(r.reason), c: this.words(r.scenario) };
+    return { id: String(r.id), r, t: r.ticker, s, d: r.date, e: +r.entry, q: +r.qty, left: open ? this.left(r) : 0, sl, stop: r.sl ? +r.sl : null, p: +p || 0, g: String(r.grade || ''), x: Object.values(same), parts: x, open, known, end, h: known && end ? Math.max(0, gapDays(r.date, end)) : -1, w: this.words(r.reason), c: [this.words(r.scenario), String(r.notes || '').replace(/בנק הערות:\s*/, '').split('\n').map((x) => x.trim()).filter(Boolean).join('. ').replace(/([.:])\. /g, '$1 ')].filter(Boolean).join(' ') };
   },
   closed() { return this.memo('closed', () => this.trades().filter((t) => !t.open)); },
   opened() { return this.memo('opened', () => this.trades().filter((t) => t.open)); },
