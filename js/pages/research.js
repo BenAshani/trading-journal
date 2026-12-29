@@ -12,15 +12,23 @@ class ResearchPage extends UI.View {
   componentDidUpdate() { this.kick(); }
   componentWillUnmount() { cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.mq?.removeEventListener('change', this.onScroll); }
   kick() { if (!this.raf) this.raf = requestAnimationFrame((t) => { this.raf = 0; this.frame(t); }); }
-  go(i) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTo({ top: s.offsetTop - (this.drawH()), behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
+  go(i) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTo({ top: s.offsetTop, behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
   // הציור מתרכז בצד שמאל, והחוטים שיוצאים ממנו ממשיכים חלש מאחורי הטקסט. בטלפון הוא תופס את כל הרוחב
-  drawH() { return this.el.clientWidth <= 760 ? this.el.querySelector('.draw')?.offsetHeight || 0 : 0; }
+  // בטלפון הציור הוא הרקע של כל המסך. הוא מלא ברווח שלפני כל פרק, ונמוג מתחת לטקסט. הרווח זז עם הגלילה, אז אין קו שחותך
+  fade(cv, h, phone) {
+    let m = ''; this.gaps = null; if (phone) { this.gaps = [];
+      const el = this.el, y0 = el.scrollTop, lo = 0.13, st = [], put = (y, a) => st.push(`rgba(0,0,0,${a}) ${Math.max(st.length ? st.y : -999, y).toFixed(0)}px`) && (st.y = Math.max(st.y ?? -999, y)); put(-200, lo);
+      el.querySelectorAll('[data-sec]').forEach((s) => { const a = s.offsetTop - y0, b = a + (s.querySelector('.lead > :not(.mark)')?.offsetTop ?? 0); if (b < -40 || a > h + 40) return; this.gaps.push([a, b]); put(a - 50, lo); put(a + 50, 1); put(b - 80, 1); put(b + 10, lo); });
+      m = `linear-gradient(180deg,${st.join()}),linear-gradient(180deg,transparent,#000 46px)`;
+    }
+    if (m === this.maskWas) return; this.maskWas = m; this.mask0 ??= cv.style.maskImage || cv.style.webkitMaskImage; cv.style.webkitMaskImage = cv.style.maskImage = m || this.mask0; cv.style.webkitMaskComposite = m ? 'source-in' : ''; cv.style.maskComposite = m ? 'intersect' : '';
+  }
   part() { return this.el && this.el.clientWidth <= 760 ? 1 : 0.53; }
   // הצבעים של כל חברה: רקע, החוטים של הכסף, מה שנשאר, אפור, ובהיר
   brand() { return this.B ||= brandOf(this.t); }
   // איפה בסיפור נמצאים: לפי הפרק שבאמצע המסך. בזמן קריאה הציור כמעט עומד, ובין פרקים הוא זז
   goal() {
-    const el = this.el, v = el.clientHeight, dh = this.drawH(), mid = el.scrollTop + (dh ? dh + (v - dh) * 0.5 : v * 0.5); let p = 0;
+    const el = this.el, v = el.clientHeight, mid = el.scrollTop + v * 0.5; let p = 0;
     el.querySelectorAll('[data-sec]').forEach((s) => { const i = +s.dataset.sec, a = s.offsetTop, h = s.offsetHeight; if (i) { const t = Math.max(0, Math.min(1, (mid - a + v * 0.3) / (v * 0.66))); p += (i - p) * t * t * (3 - 2 * t); }
       if (i < 6 && mid > a + v * 0.36) p = Math.max(p, i + 0.14 * Math.min(1, (mid - a - v * 0.36) / Math.max(1, h - v * 0.66))); });
     return Math.min(6, p);
@@ -52,7 +60,7 @@ this.ramp = ramp;
     const p = this.p, fw = cv.clientWidth, w = fw * this.part(), h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), T = calm ? 0 : time / 1000; if (!w) { this.p = goal; const at = +([...el.querySelectorAll('[data-sec]')].filter((q) => q.offsetTop <= el.scrollTop + 90).at(-1)?.dataset.sec ?? 0); if (at !== this.state.at) this.setState({ at }); return; } // בלי ציור: רק הלשונית מתעדכנת
     if (cv.width !== Math.round(fw * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(fw * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, fw, h); g.lineCap = 'butt';
-    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.max(0.46, w / (Stories[this.t] ? 760 : 580)) : Math.min(1.12, w / 740), cx = w * (0.47 + 0.383 * le), span = 0.92, top = p - span / 2;
+    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.max(0.46, w / (Stories[this.t] ? 760 : 580)) : Math.min(1.12, w / 740), phone = fw <= 760, cx = w * (phone ? 0.5 : 0.47 + 0.383 * le), span = phone ? 1.5 : 0.92, top = p - span * (phone ? 0.25 : 0.5) + (phone && Stories[this.t] ? 0.13 * Math.exp(-(((p - 4) / 0.3) ** 2)) : 0); this.fade(cv, h, phone);
     // הבליטה: כמו כדור שמתגלגל מאחורי החוטים. היא הולכת אחרי העכבר, וכשאין עכבר היא נעה לבד
     const tgt = this.m || { x: 0.47 + 0.13 * Math.sin(T * 0.5), y: 0.5 + 0.24 * Math.cos(T * 0.37) }, q = this.b || tgt; this.b = calm ? { x: 0.5, y: 0.5 } : { x: q.x + (tgt.x - q.x) * 0.1, y: q.y + (tgt.y - q.y) * 0.1 };
     const bx = this.b.x * w, by = this.b.y * h, R = 118 * k, amp = 0.62 * (1 - le);
@@ -75,7 +83,7 @@ this.ramp = ramp;
       }
     }
     g.textBaseline = 'middle'; const yy = (Y) => (Y - top) / span * h;
-    const label = (Y, x, big, small, al) => { const y = yy(Y); if (y < -40 || y > h + 40) return; const X = cx + x * k, f = Math.round(42 * k), sf = Math.round(16 * Math.max(1, k)); g.textAlign = al; g.direction = 'ltr'; g.font = `400 ${f * 0.8}px Anton, sans-serif`; const bw = big ? g.measureText(big).width : 0;
+    const label = (Y, x, big, small, al) => { const y = yy(Y); if (y < -40 || y > h + 40 || (this.gaps && !this.gaps.some(([a, b]) => y > a + 20 && y < b - 45))) return; const X = cx + x * k, f = Math.round(42 * k), sf = Math.round(16 * Math.max(1, k)); g.textAlign = al; g.direction = 'ltr'; g.font = `400 ${f * 0.8}px Anton, sans-serif`; const bw = big ? g.measureText(big).width : 0;
       g.font = `600 ${sf}px "IBM Plex Sans Hebrew", sans-serif`; const ww = Math.max(bw, g.measureText(small).width) + 20, hh = (big ? f * 0.95 : 0) + sf * 1.7, L = al === 'right' ? X - ww : al === 'left' ? X : X - ww / 2; g.fillStyle = B.bg; g.fillRect(L, y - hh / 2, ww, hh);
       const tx = al === 'right' ? X - 10 : al === 'left' ? X + 10 : X; g.fillStyle = '#FFFFFF'; if (big) { g.font = `400 ${f * 0.8}px Anton, sans-serif`; g.fillText(big, tx, y - hh / 2 + f * 0.55); } g.direction = 'rtl'; g.font = `600 ${sf}px "IBM Plex Sans Hebrew", sans-serif`; g.fillStyle = B.soft; g.fillText(small, tx, y + hh / 2 - sf * 0.85); };
     const tell = Stories[this.t]; if (tell) {
@@ -129,7 +137,7 @@ this.ramp = ramp;
   // i = הפרק שבו פותחים את העריכה
   startEdit(i) {
     if (this.state.edit) { this.keep(); return this.setState({ edit: false }); }
-    if (!this.rec()) Act.blankCompany(this.t); this.setState({ edit: true, full: true }, () => { if (i !== undefined) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTop = s.offsetTop - this.drawH(); s?.querySelector('.editor')?.focus({ preventScroll: true }); } });
+    if (!this.rec()) Act.blankCompany(this.t); this.setState({ edit: true, full: true }, () => { if (i !== undefined) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTop = s.offsetTop; s?.querySelector('.editor')?.focus({ preventScroll: true }); } });
   }
   componentDidUpdate() { const nav = this.el?.parentNode.querySelector('nav'), on = nav?.querySelector('[aria-current="step"]'); if (!on || on === this.onNav) return; this.onNav = on; const a = nav.getBoundingClientRect(), b = on.getBoundingClientRect(); nav.scrollBy({ left: (b.left + b.right - a.left - a.right) / 2, behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
   // שומר רק פרקים שבאמת השתנו

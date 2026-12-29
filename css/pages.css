@@ -208,15 +208,11 @@
 [data-page="research"] .rh nav{margin-inline:-16px !important;width:calc(100% + 32px) !important;box-sizing:border-box;padding-inline:8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
 [data-page="research"] .rh nav{justify-content:flex-start}
 [data-page="research"] .rh nav button{padding:0 9px !important;flex:none}
-[data-page="research"] .dw{z-index:3 !important}
-[data-page="research"] .draw{width:100% !important;height:33cqh !important;background:var(--bg);border-bottom:1px solid var(--line)}
-[data-page="research"] .draw canvas{-webkit-mask-image:none !important;mask-image:none !important}
 [data-page="research"] .draw [data-last]{display:none}
-[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 20px !important;padding-top:33cqh}
-[data-page="research"] .lead{min-height:0;padding:30px 0 20px}
+[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 20px !important}
+[data-page="research"] .lead{min-height:0;padding:46cqh 0 20px}
+[data-page="research"] .rh{border-bottom-color:transparent !important}
 [data-page="research"] .plist{display:block}
-[data-page="research"] .draw{transition:transform .3s cubic-bezier(.23,1,.32,1)}
-[data-page="research"] .end .draw{transform:translateY(-102%)}
 }
 [data-page="research"] .mark{animation:mark .5s cubic-bezier(.23,1,.32,1)}
 @keyframes mark{from{opacity:.6;transform:translateY(22px) scale(.7)}}
