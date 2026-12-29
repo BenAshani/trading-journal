@@ -74,6 +74,18 @@ textarea.field{padding:10px 12px;line-height:1.5;resize:vertical}
 .prose table{width:100%;margin:4px 0 16px;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}.prose th,.prose td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;font-weight:500}.prose thead th{border:0;font-size:15px;color:var(--soft)}
 .editor{min-height:90px;padding:12px 14px;border:2px solid var(--line);border-radius:4px}.editor:focus{outline:0;border-color:var(--paper)}
 
+.ph{display:none !important}
+/* חברה בלי נתונים לציור: רק טקסט */
+.plain .dw,.editing .dw{display:none}.plain .txt,.editing .txt{width:auto !important;max-width:720px !important;margin-inline:clamp(20px,6vw,90px) !important;padding-top:0 !important}
+.plain .lead,.editing .lead{min-height:0;padding:36px 0 18px}.plain .plist,.editing .plist{display:block !important}.plain .prose,.editing .prose{padding-bottom:28px}
+.editing .lead .big,.editing .lead .figure{margin:0;font-size:56px;line-height:1}.editing .lead p,.editing .mark{display:none}
+.todo{margin:8px 0 34px}.todo h3{margin:0 0 8px;font-size:22px}.todo button{width:100%;min-height:56px;padding:0 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--paper);display:flex;align-items:center;justify-content:space-between;font-size:19px}.todo button:last-of-type{border-bottom:1px solid var(--line)}.todo span{font-size:16px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+.bare{flex:1;min-height:0;overflow-y:auto;box-sizing:border-box;width:100%;max-width:760px;padding:34px clamp(20px,6vw,90px) calc(48px + env(safe-area-inset-bottom))}
+.bare h1{margin:0;font-size:clamp(84px,12vw,150px);line-height:.85;text-align:right}.bare .co{margin:10px 0 0;font-size:20px;text-align:right;color:var(--soft)}.bare h2{margin:36px 0 2px;font-size:46px;line-height:1}.bare p{margin:0;color:var(--soft)}.bare .why{margin-top:18px;font-size:19px;color:var(--text)}.bare .todo{margin:18px 0 26px}
+.bare dl{margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px 20px}.bare dt{color:var(--soft)}.bare dd{margin:0;font-size:22px;font-weight:700;text-align:right}
+.rh:not(:has(nav)) .pl{margin-inline-start:auto}
+.bare .go{min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--accent);color:var(--paper);font-weight:700}
+
 @media (max-width:1100px){.sum{max-width:none !important;flex-basis:100% !important}.body>*,.two>*,.mid>*,.low>*{max-width:none !important}}
 @media (max-width:760px){
   .top{padding:calc(14px + env(safe-area-inset-top)) 20px 14px;gap:8px 14px}.top nav{order:3;width:100%;justify-content:space-between}.top nav a{padding:8px 4px}.top .acts{gap:6px}.top #dad span{display:none}.top .acts>*{padding:0 12px !important}
@@ -87,3 +99,7 @@ textarea.field{padding:10px 12px;line-height:1.5;resize:vertical}
 
 .rh{padding-top:calc(12px + env(safe-area-inset-top)) !important}.ih{padding-top:calc(14px + env(safe-area-inset-top)) !important}
 @media (max-width:1100px){.rh{padding-top:calc(10px + env(safe-area-inset-top)) !important}}
+@media (max-width:760px){
+  .ph{display:flex !important}.mark:not(:has(img)){display:none}.lead .big{margin-bottom:14px;font-size:84px}.lead .figure{margin-bottom:12px;font-size:72px}.prose{padding-bottom:40px;font-size:18px}.tools{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  .rh{padding-inline:16px !important}.ih>span{order:3;width:100%}
+}

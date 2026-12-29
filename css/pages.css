@@ -18,7 +18,7 @@
 [data-page="portfolio"] .body{padding:24px 20px 40px !important}
 [data-page="portfolio"] .side{max-width:none !important;flex-basis:100% !important}
 [data-page="portfolio"] .list{flex-basis:100% !important;order:-1}
-[data-page="portfolio"] .cols{grid-template-columns:20px minmax(0,1fr) auto 84px !important;gap:10px !important;padding-inline:4px !important}
+[data-page="portfolio"] .cols{grid-template-columns:20px minmax(0,1fr) auto 92px !important;gap:10px !important;padding-inline:4px !important}
 [data-page="portfolio"] .cols>:nth-child(4),[data-page="portfolio"] .row .nm{display:none !important}
 [data-page="portfolio"] .open{padding:0 4px 18px !important}
 }
@@ -202,17 +202,18 @@
 [data-page="research"] .rh .sp{margin-inline-start:auto}
 }
 @media (max-width:760px){
-[data-page="research"] .rh .sp,[data-page="research"] .rh .pl{padding:0 10px !important;font-size:15px;min-height:44px !important}
+[data-page="research"] .rh .wide{display:none !important}
+[data-page="research"] .rh .px{margin-inline:auto;gap:10px !important}
+[data-page="research"] .rh .sp{margin:0;padding:0 14px !important;min-height:44px !important}
+[data-page="research"] .rh nav{margin-inline:-16px !important;width:calc(100% + 32px) !important;box-sizing:border-box;padding-inline:8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
 [data-page="research"] .rh nav{justify-content:flex-start}
 [data-page="research"] .rh nav button{padding:0 9px !important;flex:none}
-[data-page="research"] .rh .bk{font-size:15px}
-[data-page="research"] .rh .px{display:none !important}
 [data-page="research"] .dw{z-index:3 !important}
-[data-page="research"] .draw{width:100% !important;height:44cqh !important;background:var(--bg);border-bottom:1px solid var(--line)}
+[data-page="research"] .draw{width:100% !important;height:33cqh !important;background:var(--bg);border-bottom:1px solid var(--line)}
 [data-page="research"] .draw canvas{-webkit-mask-image:none !important;mask-image:none !important}
 [data-page="research"] .draw [data-last]{display:none}
-[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 20px !important;padding-top:44cqh}
-[data-page="research"] .txt section>div:first-child{min-height:50cqh !important;padding:5cqh 0 !important}
+[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 20px !important;padding-top:33cqh}
+[data-page="research"] .lead{min-height:0;padding:30px 0 20px}
 [data-page="research"] .plist{display:block}
 [data-page="research"] .draw{transition:transform .3s cubic-bezier(.23,1,.32,1)}
 [data-page="research"] .end .draw{transform:translateY(-102%)}

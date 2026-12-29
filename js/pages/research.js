@@ -3,7 +3,7 @@ const STAGES = { 1: 'שלב החלום', 2: 'שלב ההוכחה', 3: 'שלב ה
 const FIELD_NAMES = { whoIs: 'מי החברה', businessModel: 'איך היא מרוויחה', competitors: 'המתחרים', partners: 'השותפות', stageNote: 'באיזה שלב היא', thesis: 'הטזה', bearCase: 'מה יכול להשתבש', triggers: 'מה צריך לקרות ומתי יוצאים' };
 class ResearchPage extends UI.View {
   constructor(p) { super(p); this.t = p.ticker; this.state = { at: 0, sel: null, full: true, edit: false, logo: null }; this.el = null; this.cv = null; this.raf = 0; this.p = 0; this.b = null;
-    this.scroller = (el) => { this.el = el; }; this.canvas = (el) => { this.cv = el; }; this.onScroll = () => { this.hot = performance.now(); this.kick(); };
+    this.scroller = (el) => { this.el = el; if (el && this.ro) { this.ro.observe(el); this.p = 0; this.onScroll(); } }; this.canvas = (el) => { this.cv = el; }; this.onScroll = () => { this.hot = performance.now(); this.kick(); };
     this.point = (e) => { if (!this.cv) return; const r = this.cv.getBoundingClientRect(), rw = r.width * this.part(); this.m = e.clientX < r.left + rw ? { x: (e.clientX - r.left) / rw, y: (e.clientY - r.top) / r.height } : null; this.hot = performance.now(); this.kick(); }; this.unpoint = () => { this.m = null; }; }
   componentDidMount() {
     this.mq = window.matchMedia('(prefers-reduced-motion: reduce)'); this.mq.addEventListener('change', this.onScroll);
@@ -12,15 +12,16 @@ class ResearchPage extends UI.View {
   componentDidUpdate() { this.kick(); }
   componentWillUnmount() { cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.mq?.removeEventListener('change', this.onScroll); }
   kick() { if (!this.raf) this.raf = requestAnimationFrame((t) => { this.raf = 0; this.frame(t); }); }
-  go(i) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTo({ top: s.offsetTop - (this.el.clientWidth < 760 ? this.el.clientHeight * 0.44 : 0), behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
+  go(i) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTo({ top: s.offsetTop - (this.drawH()), behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
   // הציור מתרכז בצד שמאל, והחוטים שיוצאים ממנו ממשיכים חלש מאחורי הטקסט. בטלפון הוא תופס את כל הרוחב
+  drawH() { return this.el.clientWidth <= 760 ? this.el.querySelector('.draw')?.offsetHeight || 0 : 0; }
   part() { return this.el && this.el.clientWidth <= 760 ? 1 : 0.53; }
   // הצבעים של כל חברה: רקע, החוטים של הכסף, מה שנשאר, אפור, ובהיר
   brand() { return this.B ||= brandOf(this.t); }
   // איפה בסיפור נמצאים: לפי הפרק שבאמצע המסך. בזמן קריאה הציור כמעט עומד, ובין פרקים הוא זז
   goal() {
-    const el = this.el, v = el.clientHeight, mid = el.scrollTop + v * (el.clientWidth < 760 ? 0.72 : 0.5); let p = 0;
-    el.querySelectorAll('[data-sec]').forEach((s, i) => { const a = s.offsetTop, h = s.offsetHeight; if (i) { const t = Math.max(0, Math.min(1, (mid - a + v * 0.3) / (v * 0.66))); p += (i - p) * t * t * (3 - 2 * t); }
+    const el = this.el, v = el.clientHeight, dh = this.drawH(), mid = el.scrollTop + (dh ? dh + (v - dh) * 0.5 : v * 0.5); let p = 0;
+    el.querySelectorAll('[data-sec]').forEach((s) => { const i = +s.dataset.sec, a = s.offsetTop, h = s.offsetHeight; if (i) { const t = Math.max(0, Math.min(1, (mid - a + v * 0.3) / (v * 0.66))); p += (i - p) * t * t * (3 - 2 * t); }
       if (i < 6 && mid > a + v * 0.36) p = Math.max(p, i + 0.14 * Math.min(1, (mid - a - v * 0.36) / Math.max(1, h - v * 0.66))); });
     return Math.min(6, p);
   }
@@ -48,10 +49,10 @@ this.ramp = ramp;
     const calm = this.mq?.matches, goal = this.goal(), moving = Math.abs(goal - this.p) > 0.001 || time - (this.hot || 0) < 600;
     if (!calm && !moving && time - (this.lastT || 0) < 32) return this.kick(); this.lastT = time;
     const t0 = performance.now(); this.p = calm || Math.abs(goal - this.p) < 0.0008 ? goal : this.p + (goal - this.p) * 0.14;
-    const p = this.p, fw = cv.clientWidth, w = fw * this.part(), h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), T = calm ? 0 : time / 1000; if (!w) return;
+    const p = this.p, fw = cv.clientWidth, w = fw * this.part(), h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), T = calm ? 0 : time / 1000; if (!w) { this.p = goal; const at = +([...el.querySelectorAll('[data-sec]')].filter((q) => q.offsetTop <= el.scrollTop + 90).at(-1)?.dataset.sec ?? 0); if (at !== this.state.at) this.setState({ at }); return; } // בלי ציור: רק הלשונית מתעדכנת
     if (cv.width !== Math.round(fw * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(fw * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, fw, h); g.lineCap = 'butt';
-    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.min(1.12, Math.max(0.46, w / 900)) : Math.min(1.12, w / 740), cx = w * (0.47 + 0.383 * le), span = 0.92, top = p - span / 2;
+    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.max(0.46, w / (Stories[this.t] ? 760 : 580)) : Math.min(1.12, w / 740), cx = w * (0.47 + 0.383 * le), span = 0.92, top = p - span / 2;
     // הבליטה: כמו כדור שמתגלגל מאחורי החוטים. היא הולכת אחרי העכבר, וכשאין עכבר היא נעה לבד
     const tgt = this.m || { x: 0.47 + 0.13 * Math.sin(T * 0.5), y: 0.5 + 0.24 * Math.cos(T * 0.37) }, q = this.b || tgt; this.b = calm ? { x: 0.5, y: 0.5 } : { x: q.x + (tgt.x - q.x) * 0.1, y: q.y + (tgt.y - q.y) * 0.1 };
     const bx = this.b.x * w, by = this.b.y * h, R = 118 * k, amp = 0.62 * (1 - le);
@@ -125,21 +126,28 @@ this.ramp = ramp;
     const o = [['bull', find(/תרחיש חיובי: כ-([\d.]+)/), 'התרחיש החיובי', 'המחיר אם גם ההכנסות וגם הרווחיות מגיעות ליעד.'], ['tgt', num(idea.tgt), 'מתחיל למכור', 'היעד שקבעת ברעיון.'], ['buy', h ? h.avgCost : num(idea.buy), h ? 'קנית כאן' : 'רוצה לקנות כאן', h ? cnt(Calc.left(h)) + ' מניות במחיר ממוצע.' + (h.notes ? ' ' + h.notes : '') : idea.why || ''], ['base', find(/תרחיש רגיל: כ-([\d.]+)/), 'התרחיש הרגיל', 'המחיר אם החברה עומדת ביעד ומתומחרת כמו המתחרות.'], ['now', now, 'עכשיו', h && now ? 'מאז הקנייה: ' + iso(pct1((now / h.avgCost - 1) * 100)) + '.' : 'המחיר בשוק כרגע.'], ['exit', num(idea.out) || find(/מחיר יציאה: כ-([\d.]+)/), 'כאן אני יוצא', idea.bad || 'מחיר היציאה שקבעת. לא מורידים אותו כשהמניה מתקרבת.'], ['bear', find(/שווה כ-([\d.]+) דולר/), 'התרחיש השלילי', 'המחיר אם הסיכונים מתממשים.']].filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
     return o;
   }
-  startEdit() { if (!this.rec()) return Act.newCompany(this.t); if (this.state.edit) { this.keep(); return this.setState({ edit: false }); } this.setState({ edit: true, full: true }); }
+  // i = הפרק שבו פותחים את העריכה
+  startEdit(i) {
+    if (this.state.edit) { this.keep(); return this.setState({ edit: false }); }
+    if (!this.rec()) Act.blankCompany(this.t); this.setState({ edit: true, full: true }, () => { if (i !== undefined) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTop = s.offsetTop - this.drawH(); s?.querySelector('.editor')?.focus({ preventScroll: true }); } });
+  }
+  componentDidUpdate() { const nav = this.el?.parentNode.querySelector('nav'), on = nav?.querySelector('[aria-current="step"]'); if (!on || on === this.onNav) return; this.onNav = on; const a = nav.getBoundingClientRect(), b = on.getBoundingClientRect(); nav.scrollBy({ left: (b.left + b.right - a.left - a.right) / 2, behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
   // שומר רק פרקים שבאמת השתנו
   keep() { const f = {}; this.el.querySelectorAll('[data-key]').forEach((e) => { if (e.dataset.was !== e.innerHTML) f[e.dataset.key] = clean(e.innerHTML); }); if (Object.keys(f).length) Act.patchCompany(this.t, (c) => { c.fields = { ...c.fields, ...f }; }); }
   componentWillLeave() { if (this.state.edit) this.keep(); }
   renderVals() {
-    const s = this.state, B = this.brand(), C = this.chapters(), f = this.rec()?.fields || {}, raw = this.prices(), hi = raw[0]?.[1] || 1, lo = raw.at(-1)?.[1] || 0, sel = s.sel || (raw.some((x) => x[0] === 'now') ? 'now' : raw[0]?.[0]); let last = -99;
+    const s = this.state, B = this.brand(), all = this.chapters().map((c, i) => ({ ...c, i })), story = !!Stories[this.t], sig = JSON.stringify(this.quarter() || 0); if (this.sig !== undefined && this.sig !== sig) this.build(); this.sig = sig;
+    const raw0 = this.prices(), written = (c) => story || !!c.html || (c.i === 6 && raw0.length), bare = !s.edit && !all.some((c) => c.html), C = s.edit ? all : all.filter(written), miss = s.edit ? [] : all.filter((c) => !c.html && !story), cur = C.filter((c) => c.i <= s.at).at(-1)?.i ?? C[0]?.i, plainPage = !story && !this.quarter(), f = this.rec()?.fields || {}, raw = raw0, hi = raw[0]?.[1] || 1, lo = raw.at(-1)?.[1] || 0, sel = s.sel || (raw.some((x) => x[0] === 'now') ? 'now' : raw[0]?.[0]); let last = -99;
     const px = Market.price(this.t), h = Calc.holdings('me').find((x) => x.ticker === this.t && Calc.left(x) > 0), pc = Market.quotes[this.t]?.pc;
     const marks = raw.map(([id, v, name, text]) => { const y = Math.max(8 + (hi - v) / (hi - lo || 1) * 86, last + 11); last = y; const on = sel === id; return { id, name, text, on, price: f2(v), top: Math.min(99, y).toFixed(1) + '%', tick: id === 'exit' ? B.hot : '#FFFFFF', bg: on ? '#FFFFFF' : 'transparent', ink: on ? B.bg : '#FFFFFF', pick: () => this.setState({ sel: id }) }; });
     const chg = h && px ? (px / h.avgCost - 1) * 100 : px && pc ? (px / pc - 1) * 100 : null;
-    return { cls: 'fl' + (s.at === 6 ? ' end' : ''), theme: `--bg:${B.bg};--line:${B.line};--soft:${B.soft};--text:${B.text};--accent:${B.accent};--pink:${B.pink}`, scroller: this.scroller, canvas: this.canvas, onScroll: this.onScroll, point: this.point, unpoint: this.unpoint, marks, sel: marks.find((m) => m.on) || { text: 'עוד אין מחירים. אפשר לכתוב אותם ברעיון ההשקעה.' },
+    return { bare, page: !bare, hasMiss: miss.length > 0, miss: miss.map((c) => ({ name: c.name, go: () => this.startEdit(c.i) })), start: () => this.startEdit(0), coName: companyName(this.t) === this.t ? '' : companyName(this.t), own: h ? [['מניות', cnt(Calc.left(h))], ['קנית במחיר', f2(h.avgCost)], ...(px ? [['עכשיו', f2(px)], ['הרווח', sg((px - h.avgCost) * Calc.left(h)) + ' (' + pct1((px / h.avgCost - 1) * 100) + ')']] : [])].map(([k, v]) => ({ k, v })) : [], why: h?.notes || '',
+      cls: 'fl' + (s.at === 6 ? ' end' : '') + (plainPage ? ' plain' : '') + (s.edit ? ' editing' : ''), theme: `--bg:${B.bg};--line:${B.line};--soft:${B.soft};--text:${B.text};--accent:${B.accent};--pink:${B.pink}`, scroller: this.scroller, canvas: this.canvas, onScroll: this.onScroll, point: this.point, unpoint: this.unpoint, marks, sel: marks.find((m) => m.on) || { text: 'עוד אין מחירים. אפשר לכתוב אותם ברעיון ההשקעה.' },
       t: this.t, aria: 'הניתוח של ' + this.t, price: px ? f2(px) : '', chg: chg === null ? '' : pct1(chg), chgC: chg >= 0 ? '#7FE0A8' : 'var(--pink)', back: () => { Shell.back(); }, plan: '#/plan/new/' + this.t, idea: '#/idea/' + this.t, tv: 'https://www.tradingview.com/chart/?symbol=' + this.t,
       logo: s.logo, letter: s.logo ? '' : (this.rec()?.name || this.t)[0], full: s.full, fullLabel: s.full ? 'רק העיקר' : 'הניתוח המלא', editLabel: s.edit ? 'לשמור' : this.rec() ? 'לערוך' : 'להתחיל ניתוח', editGo: () => this.startEdit(), editing: s.edit, addQ: () => Act.quarter(this.t), info: () => Act.companyInfo(this.t), del: () => Act.deleteCompany(this.t), print: () => window.print(), ask: () => Act.askClaude(this.t), has: !!this.rec(),
       toggleFull: () => { const at = s.at; this.setState({ full: !s.full }, () => { const e = this.el?.querySelector(`[data-sec="${at}"]`); if (e) this.el.scrollTop = e.offsetTop; this.onScroll(); }); },
       onBody: (e) => { const b = e.target.closest('[data-q]'); if (b) { e.preventDefault(); Act.quarter(this.t, b.dataset.q); } },
-      secs: C.map((c, i) => ({ ...c, i, first: !i, rest: !!i, last: i === 6, empty: !c.html && !s.edit && !(i === 6 && raw.length), showBody: s.full && !s.edit && !!c.html, showEdit: s.edit, fields: s.edit ? c.keys.map((k) => ({ k, name: FIELD_NAMES[k], init: (el) => { if (el) { el.innerHTML = clean(f[k]); el.dataset.was = el.innerHTML; } } })) : [], write: () => this.startEdit() })),
-      stops: C.map((c, i) => { const on = s.at === i; return { name: c.name, cur: on ? 'step' : 'false', line: on ? B.hot : 'transparent', ink: on ? '#FFFFFF' : B.soft, w: on ? 700 : 500, go: () => this.go(i) }; }) };
+      secs: C.map((c, n) => ({ ...c, first: !c.i, rest: !!c.i, last: c.i === 6, end: n === C.length - 1, showBody: s.full && !s.edit && !!c.html, showEdit: s.edit, fields: s.edit ? c.keys.map((k) => ({ k, name: FIELD_NAMES[k], label: c.keys.length > 1 ? FIELD_NAMES[k] : '', init: (el) => { if (el) { el.innerHTML = clean(f[k]); el.dataset.was = el.innerHTML; } } })) : [] })),
+      stops: C.map((c) => { const i = c.i, on = cur === i; return { name: c.name, cur: on ? 'step' : 'false', line: on ? B.hot : 'transparent', ink: on ? '#FFFFFF' : B.soft, w: on ? 700 : 500, go: () => this.go(i) }; }) };
   }
 }
