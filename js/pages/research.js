@@ -14,15 +14,8 @@ class ResearchPage extends UI.View {
   kick() { if (!this.raf) this.raf = requestAnimationFrame((t) => { this.raf = 0; this.frame(t); }); }
   go(i) { const s = this.el?.querySelector(`[data-sec="${i}"]`); if (s) this.el.scrollTo({ top: s.offsetTop, behavior: this.mq?.matches ? 'auto' : 'smooth' }); }
   // הציור מתרכז בצד שמאל, והחוטים שיוצאים ממנו ממשיכים חלש מאחורי הטקסט. בטלפון הוא תופס את כל הרוחב
-  // בטלפון הציור הוא הרקע של כל המסך. הוא מלא ברווח שלפני כל פרק, ונמוג מתחת לטקסט. הרווח זז עם הגלילה, אז אין קו שחותך
-  fade(cv, h, phone) {
-    let m = ''; this.gaps = null; if (phone) { this.gaps = [];
-      const el = this.el, y0 = el.scrollTop, lo = 0.13, st = [], put = (y, a) => st.push(`rgba(0,0,0,${a}) ${Math.max(st.length ? st.y : -999, y).toFixed(0)}px`) && (st.y = Math.max(st.y ?? -999, y)); put(-200, lo);
-      el.querySelectorAll('[data-sec]').forEach((s) => { const a = s.offsetTop - y0, b = a + (s.querySelector('.lead > :not(.mark)')?.offsetTop ?? 0); if (b < -40 || a > h + 40) return; this.gaps.push([a, b]); put(a - 50, lo); put(a + 50, 1); put(b - 80, 1); put(b + 10, lo); });
-      m = `linear-gradient(180deg,${st.join()}),linear-gradient(180deg,transparent,#000 46px)`;
-    }
-    if (m === this.maskWas) return; this.maskWas = m; this.mask0 ??= cv.style.maskImage || cv.style.webkitMaskImage; cv.style.webkitMaskImage = cv.style.maskImage = m || this.mask0; cv.style.webkitMaskComposite = m ? 'source-in' : ''; cv.style.maskComposite = m ? 'intersect' : '';
-  }
+  // בטלפון הציור הוא הרקע של כל המסך, והטקסט מכסה אותו ברקע כהה משלו (css). כאן רק מוצאים איפה הציור גלוי, כדי לא לכתוב מספרים מאחורי טקסט
+  open() { const y0 = this.el.scrollTop; return [...this.el.querySelectorAll('[data-sec]')].map((s) => { const a = s.offsetTop - y0; return [a, a + (s.querySelector('.lead > :not(.mark)')?.offsetTop ?? 0)]; }); }
   part() { return this.el && this.el.clientWidth <= 760 ? 1 : 0.53; }
   // הצבעים של כל חברה: רקע, החוטים של הכסף, מה שנשאר, אפור, ובהיר
   brand() { return this.B ||= brandOf(this.t); }
@@ -60,7 +53,7 @@ this.ramp = ramp;
     const p = this.p, fw = cv.clientWidth, w = fw * this.part(), h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), T = calm ? 0 : time / 1000; if (!w) { this.p = goal; const at = +([...el.querySelectorAll('[data-sec]')].filter((q) => q.offsetTop <= el.scrollTop + 90).at(-1)?.dataset.sec ?? 0); if (at !== this.state.at) this.setState({ at }); return; } // בלי ציור: רק הלשונית מתעדכנת
     if (cv.width !== Math.round(fw * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(fw * d); cv.height = Math.round(h * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, fw, h); g.lineCap = 'butt';
-    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.max(0.46, w / (Stories[this.t] ? 760 : 580)) : Math.min(1.12, w / 740), phone = fw <= 760, cx = w * (phone ? 0.5 : 0.47 + 0.383 * le), span = phone ? 1.5 : 0.92, top = p - span * (phone ? 0.25 : 0.5) + (phone && Stories[this.t] ? 0.13 * Math.exp(-(((p - 4) / 0.3) ** 2)) : 0); this.fade(cv, h, phone);
+    const c01 = (v) => Math.max(0, Math.min(1, v)), ss = (t) => t * t * (3 - 2 * t), le = ss(c01((p - 5.25) / 0.6)), k = w < 560 ? Math.max(0.46, w / (Stories[this.t] ? 760 : 580)) : Math.min(1.12, w / 740), phone = fw <= 760, cx = w * (phone ? 0.5 : 0.47 + 0.383 * le), span = phone ? 1.5 : 0.92, top = p - span * (phone ? 0.25 : 0.5) + (phone && Stories[this.t] ? 0.13 * Math.exp(-(((p - 4) / 0.3) ** 2)) : 0); this.gaps = phone ? this.open() : null;
     // הבליטה: כמו כדור שמתגלגל מאחורי החוטים. היא הולכת אחרי העכבר, וכשאין עכבר היא נעה לבד
     const tgt = this.m || { x: 0.47 + 0.13 * Math.sin(T * 0.5), y: 0.5 + 0.24 * Math.cos(T * 0.37) }, q = this.b || tgt; this.b = calm ? { x: 0.5, y: 0.5 } : { x: q.x + (tgt.x - q.x) * 0.1, y: q.y + (tgt.y - q.y) * 0.1 };
     const bx = this.b.x * w, by = this.b.y * h, R = 118 * k, amp = 0.62 * (1 - le);
@@ -83,7 +76,7 @@ this.ramp = ramp;
       }
     }
     g.textBaseline = 'middle'; const yy = (Y) => (Y - top) / span * h;
-    const label = (Y, x, big, small, al) => { const y = yy(Y); if (y < -40 || y > h + 40 || (this.gaps && !this.gaps.some(([a, b]) => y > a + 20 && y < b - 45))) return; const X = cx + x * k, f = Math.round(42 * k), sf = Math.round(16 * Math.max(1, k)); g.textAlign = al; g.direction = 'ltr'; g.font = `400 ${f * 0.8}px Anton, sans-serif`; const bw = big ? g.measureText(big).width : 0;
+    const label = (Y, x, big, small, al) => { const y = yy(Y); if (y < -40 || y > h + 40 || (this.gaps && !this.gaps.some(([a, b]) => y > a + 20 && y < b - 70))) return; const X = cx + x * k, f = Math.round(42 * k), sf = Math.round(16 * Math.max(1, k)); g.textAlign = al; g.direction = 'ltr'; g.font = `400 ${f * 0.8}px Anton, sans-serif`; const bw = big ? g.measureText(big).width : 0;
       g.font = `600 ${sf}px "IBM Plex Sans Hebrew", sans-serif`; const ww = Math.max(bw, g.measureText(small).width) + 20, hh = (big ? f * 0.95 : 0) + sf * 1.7, L = al === 'right' ? X - ww : al === 'left' ? X : X - ww / 2; g.fillStyle = B.bg; g.fillRect(L, y - hh / 2, ww, hh);
       const tx = al === 'right' ? X - 10 : al === 'left' ? X + 10 : X; g.fillStyle = '#FFFFFF'; if (big) { g.font = `400 ${f * 0.8}px Anton, sans-serif`; g.fillText(big, tx, y - hh / 2 + f * 0.55); } g.direction = 'rtl'; g.font = `600 ${sf}px "IBM Plex Sans Hebrew", sans-serif`; g.fillStyle = B.soft; g.fillText(small, tx, y + hh / 2 - sf * 0.85); };
     const tell = Stories[this.t]; if (tell) {
@@ -93,6 +86,7 @@ this.ramp = ramp;
     for (let s = 0; s < 6; s++) label(3.98 + s * 0.082 + 0.022, 234 - Math.min(82, (s + 1) * 14) * 5.7 + 12, '', ['Q4 2026', 'Q1 2027', 'Q2 2027', 'Q3 2027', 'Q4 2027', 'נגמר ב-Q1 2028'][s], 'left');
     label(5, 0, '100', 'המניות שהיו', 'center'); label(5, 214, '+55', 'חדשות', 'left');
     } else (this.tags || []).forEach((q) => label(...q));
+    if (phone) { const f = g.createLinearGradient(0, 0, 0, 46); f.addColorStop(0, B.bg); f.addColorStop(1, B.bg + '00'); g.fillStyle = f; g.fillRect(0, 0, fw, 46); }
     const L = el.querySelector('[data-last]'); if (L) { const a = c01((p - 5.72) / 0.22); L.style.opacity = a; L.style.visibility = a > 0.01 ? 'visible' : 'hidden'; }
     this.ms = performance.now() - t0; el.dataset.ms = this.ms.toFixed(1);
     const at = Math.round(p); if (at !== this.state.at) this.setState({ at });
@@ -150,7 +144,7 @@ this.ramp = ramp;
     const marks = raw.map(([id, v, name, text]) => { const y = Math.max(8 + (hi - v) / (hi - lo || 1) * 86, last + 11); last = y; const on = sel === id; return { id, name, text, on, price: f2(v), top: Math.min(99, y).toFixed(1) + '%', tick: id === 'exit' ? B.hot : '#FFFFFF', bg: on ? '#FFFFFF' : 'transparent', ink: on ? B.bg : '#FFFFFF', pick: () => this.setState({ sel: id }) }; });
     const chg = h && px ? (px / h.avgCost - 1) * 100 : px && pc ? (px / pc - 1) * 100 : null;
     return { bare, page: !bare, hasMiss: miss.length > 0, miss: miss.map((c) => ({ name: c.name, go: () => this.startEdit(c.i) })), start: () => this.startEdit(0), coName: companyName(this.t) === this.t ? '' : companyName(this.t), own: h ? [['מניות', cnt(Calc.left(h))], ['קנית במחיר', f2(h.avgCost)], ...(px ? [['עכשיו', f2(px)], ['הרווח', sg((px - h.avgCost) * Calc.left(h)) + ' (' + pct1((px / h.avgCost - 1) * 100) + ')']] : [])].map(([k, v]) => ({ k, v })) : [], why: h?.notes || '',
-      cls: 'fl' + (s.at === 6 ? ' end' : '') + (plainPage ? ' plain' : '') + (s.edit ? ' editing' : ''), theme: `--bg:${B.bg};--line:${B.line};--soft:${B.soft};--text:${B.text};--accent:${B.accent};--pink:${B.pink}`, scroller: this.scroller, canvas: this.canvas, onScroll: this.onScroll, point: this.point, unpoint: this.unpoint, marks, sel: marks.find((m) => m.on) || { text: 'עוד אין מחירים. אפשר לכתוב אותם ברעיון ההשקעה.' },
+      cls: 'fl' + (s.at === 6 ? ' end' : '') + (plainPage ? ' plain' : '') + (s.edit ? ' editing' : ''), theme: `--bg:${B.bg};--veil:${B.bg}E6;--veil0:${B.bg}00;--line:${B.line};--soft:${B.soft};--text:${B.text};--accent:${B.accent};--pink:${B.pink}`, scroller: this.scroller, canvas: this.canvas, onScroll: this.onScroll, point: this.point, unpoint: this.unpoint, marks, sel: marks.find((m) => m.on) || { text: 'עוד אין מחירים. אפשר לכתוב אותם ברעיון ההשקעה.' },
       t: this.t, aria: 'הניתוח של ' + this.t, price: px ? f2(px) : '', chg: chg === null ? '' : pct1(chg), chgC: chg >= 0 ? '#7FE0A8' : 'var(--pink)', back: () => { Shell.back(); }, plan: '#/plan/new/' + this.t, idea: '#/idea/' + this.t, tv: 'https://www.tradingview.com/chart/?symbol=' + this.t,
       logo: s.logo, letter: s.logo ? '' : (this.rec()?.name || this.t)[0], full: s.full, fullLabel: s.full ? 'רק העיקר' : 'הניתוח המלא', editLabel: s.edit ? 'לשמור' : this.rec() ? 'לערוך' : 'להתחיל ניתוח', editGo: () => this.startEdit(), editing: s.edit, addQ: () => Act.quarter(this.t), info: () => Act.companyInfo(this.t), del: () => Act.deleteCompany(this.t), print: () => window.print(), ask: () => Act.askClaude(this.t), has: !!this.rec(),
       toggleFull: () => { const at = s.at; this.setState({ full: !s.full }, () => { const e = this.el?.querySelector(`[data-sec="${at}"]`); if (e) this.el.scrollTop = e.offsetTop; this.onScroll(); }); },

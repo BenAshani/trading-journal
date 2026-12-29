@@ -59,7 +59,11 @@ textarea.field{padding:10px 12px;line-height:1.5;resize:vertical}
 #toast{position:fixed;z-index:20;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;width:max-content;max-width:calc(100% - 40px);box-sizing:border-box;padding:12px 20px;border-radius:4px;background:var(--ink);color:var(--paper);font-weight:600;opacity:0;transform:translate(-50%,12px);transition:opacity .16s,transform .2s var(--ease);pointer-events:none;box-shadow:0 0 0 2px rgba(255,255,255,.35)}#toast.on{opacity:1;transform:translate(-50%,0)}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
 
-/* ניתוח חברה */
+/* ניתוח חברה: הציור הוא שכבה מאחור, והדף נגלל מעליו */
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;isolation:isolate}
+.paint{position:absolute;inset:0;z-index:0;pointer-events:none}
+.roll{position:absolute;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;container-type:size;overscroll-behavior:contain}.roll::-webkit-scrollbar{display:none}
+.plain .paint,.editing .paint{display:none}
 .lead{min-height:84cqh;box-sizing:border-box;padding:8cqh 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .lead .big{margin:0 0 20px;font-size:clamp(96px,12.5vw,190px);line-height:.8;white-space:nowrap}
 .lead .figure{margin:0 0 20px;font-size:clamp(76px,9.6vw,146px);line-height:1.05;white-space:nowrap}
@@ -101,5 +105,8 @@ textarea.field{padding:10px 12px;line-height:1.5;resize:vertical}
 @media (max-width:1100px){.rh{padding-top:calc(10px + env(safe-area-inset-top)) !important}}
 @media (max-width:760px){
   .ph{display:flex !important}.mark:not(:has(img)){display:none}.lead .big{margin-bottom:14px;font-size:84px}.lead .figure{margin-bottom:12px;font-size:72px}.prose{padding-bottom:40px;font-size:18px}.tools{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  .paint canvas{-webkit-mask-image:none !important;mask-image:none !important}
+  .txt section{box-sizing:border-box;padding:0 20px 64px;background:linear-gradient(180deg,var(--veil0) calc(46cqh - 130px),var(--veil) calc(46cqh - 16px),var(--veil) calc(100% - 80px),var(--veil0))}.txt section:last-child{padding-bottom:0;background:linear-gradient(180deg,var(--veil0) calc(46cqh - 130px),var(--veil) calc(46cqh - 16px))}
+  .plain .txt section,.editing .txt section{padding:0;background:none}
   .rh{padding-inline:16px !important}.ih>span{order:3;width:100%}
 }

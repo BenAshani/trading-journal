@@ -17,9 +17,8 @@
     <div class="todo"><sc-for list="{{ miss }}" as="m"><button type="button" onClick="{{ m.go }}"><b>{{ m.name }}</b><span>לכתוב</span></button></sc-for></div>
     <a class="go" href="{{ plan }}">לתכנן עסקה</a>
   </main></sc-if>
-  <sc-if value="{{ page }}"><div ref="{{ scroller }}" onScroll="{{ onScroll }}" onPointerMove="{{ point }}" onPointerLeave="{{ unpoint }}" tabindex="0" role="region" aria-label="{{ aria }}" style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; container-type: size; position: relative">
+  <sc-if value="{{ page }}"><div class="stage"><div class="paint" aria-hidden="true"><canvas ref="{{ canvas }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent)"></canvas></div><div ref="{{ scroller }}" onScroll="{{ onScroll }}" onPointerMove="{{ point }}" onPointerLeave="{{ unpoint }}" tabindex="0" role="region" aria-label="{{ aria }}" class="roll">
     <div class="dw" style="position: sticky; top: 0; height: 0; z-index: 1; pointer-events: none"><div class="draw" style="position: absolute; top: 0; left: 0; width: 100%; height: 100cqh; overflow: hidden">
-      <canvas ref="{{ canvas }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent)"></canvas>
       <div data-last="1" style="pointer-events: auto; position: absolute; top: 0; bottom: 0; left: 0; width: 53%; visibility: hidden">
         <div style="position: absolute; top: 0; height: 76%; left: 9%; right: 13%">
           <sc-for list="{{ marks }}" as="m">
@@ -44,5 +43,5 @@
         <sc-if value="{{ c.end }}"><sc-if value="{{ hasMiss }}"><div class="todo"><h3>עוד לא כתבת</h3><sc-for list="{{ miss }}" as="m"><button type="button" onClick="{{ m.go }}"><b>{{ m.name }}</b><span>לכתוב</span></button></sc-for></div></sc-if><sc-if value="{{ has }}"><div class="tools"><a class="ph" href="{{ plan }}">לתכנן עסקה</a><button class="ph" type="button" onClick="{{ toggleFull }}">{{ fullLabel }}</button><a href="{{ idea }}">רעיון השקעה</a><a href="{{ tv }}" target="_blank" rel="noopener">הגרף ב-TradingView</a><button type="button" onClick="{{ ask }}">לנתח עם Claude</button><button type="button" onClick="{{ addQ }}">להוסיף דוח רבעוני</button><button type="button" onClick="{{ info }}">שם, תחום ושלב</button><button type="button" onClick="{{ print }}">להדפיס או לשמור PDF</button><button type="button" onClick="{{ del }}">למחוק את הניתוח</button></div></sc-if></sc-if>
       </section></sc-for>
     </div>
-  </div></sc-if>
+  </div></div></sc-if>
 </div>

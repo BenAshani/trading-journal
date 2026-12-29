@@ -209,7 +209,7 @@
 [data-page="research"] .rh nav{justify-content:flex-start}
 [data-page="research"] .rh nav button{padding:0 9px !important;flex:none}
 [data-page="research"] .draw [data-last]{display:none}
-[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 20px !important}
+[data-page="research"] .txt{width:auto !important;max-width:none !important;margin:0 !important}
 [data-page="research"] .lead{min-height:0;padding:46cqh 0 20px}
 [data-page="research"] .rh{border-bottom-color:transparent !important}
 [data-page="research"] .plist{display:block}
