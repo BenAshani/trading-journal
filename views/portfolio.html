@@ -1,0 +1,86 @@
+<div dir="rtl" style="">
+  <div style="position: relative; overflow: hidden; background: var(--paper)">
+    <div style="position: relative; display: flex; flex-wrap: wrap; align-items: stretch">
+      <div class="sum" style="flex: 1 1 380px; max-width: 436px; box-sizing: border-box; padding: 14px 48px 30px 28px; background: var(--red); color: var(--paper); display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-size: 18px; font-weight: 500; line-height: 1.4">{{ bigLabel }}</h1>
+        <p class="num" dir="ltr" style="margin: 6px 0 12px; font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(80px, 7.9vw, 116px); line-height: 1.05; text-align: right; white-space: nowrap">{{ big }}</p>
+        <p aria-live="polite" style="margin: 0; font-size: 22px; line-height: 1.35"><bdi dir="ltr" style="font-weight: 700">{{ perf }} ({{ perfPct }})</bdi><br><span style="font-size: 18px">{{ perfLabel }}</span></p>
+        <div role="group" aria-label="מה להציג בגרף" style="margin-top: auto; padding-top: 20px"><sc-for list="{{ seg1 }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-top: 1px solid var(--red-rule); background: {{ o.bg }}; color: var(--paper); display: flex; align-items: center; justify-content: space-between; font-weight: {{ o.w }}"><span>{{ o.name }}</span><bdi dir="ltr">{{ o.v }}</bdi></button></sc-for></div>
+      </div>
+      <div class="graph" style="flex: 999 1 620px; min-width: 0; box-sizing: border-box; padding: 22px 28px 10px 48px">
+        <div class="gtop" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 44px"><span style="font-weight: 600">{{ note }}</span><div role="group" aria-label="סכום או אחוזים" style="display: flex; gap: 6px; margin-inline-start: auto"><sc-for list="{{ units }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="flex: 1 0 auto; min-width: 72px; min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: {{ o.bg }}; color: {{ o.c }}; font-weight: 700">{{ o.name }}</button></sc-for></div><div role="group" aria-label="טווח זמן" style="display: flex"><sc-for list="{{ seg2 }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="min-height: 44px; padding: 0 14px; border: 0; border-bottom: 3px solid {{ o.line }}; background: transparent; color: var(--ink); font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div></div>
+        <div dir="ltr" style="display: flex; gap: 10px; margin-top: 10px">
+          <div aria-hidden="true" style="position: relative; flex: none; width: 56px; height: 300px"><sc-for list="{{ grid }}" as="q"><span style="position: absolute; right: 0; top: {{ q.y }}; transform: translateY(-50%); font-size: 15px; white-space: nowrap">{{ q.t }}</span></sc-for></div>
+          <div class="plot" ref="{{ plot }}" onPointerMove="{{ move }}" onPointerLeave="{{ leave }}" style="position: relative; flex: 1; min-width: 0; height: 300px">
+            <sc-for list="{{ grid }}" as="q"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ q.y }}; height: {{ q.h }}; background: {{ q.c }}"></span></sc-for>
+            <div data-fill="1" aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; background: linear-gradient(var(--gain-bright) 178.5px, var(--loss) 178.5px); clip-path: inset(100%)"></div>
+            <svg ref="{{ svg }}" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><defs><linearGradient id="pl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop data-stop="1" offset="0.5951" stop-color="#0A7F46"></stop><stop data-stop="1" offset="0.5951" stop-color="#C4122A"></stop></linearGradient></defs><path data-line="1" d="M0 0" style="fill: none; stroke: url(#pl); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round" vector-effect="non-scaling-stroke"></path></svg>
+            <sc-for list="{{ dots }}" as="p"><span aria-hidden="true" style="position: absolute; left: {{ p.x }}; top: {{ p.y }}; width: {{ p.d }}; height: {{ p.d }}; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--paper); background: {{ p.c }}; transform: translate(-50%, -50%)"></span></sc-for>
+            <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{ cur.x }}; width: 2px; margin-left: -1px; background: var(--ink); opacity: {{ cur.o }}"></span>
+            <span aria-hidden="true" style="position: absolute; left: {{ cur.x }}; top: {{ cur.y }}; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 5px solid var(--ink); background: var(--paper); transform: translate(-50%, -50%)"></span>
+            <sc-if value="{{ peak }}"><span aria-hidden="true" dir="rtl" style="position: absolute; left: {{ peak.x }}; top: {{ peak.y }}; transform: translate({{ peak.s }}, -100%); padding: 2px 10px 3px; border-radius: 4px; background: var(--green); color: var(--paper); font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none">השיא: <bdi dir="ltr">{{ peak.t }}</bdi></span></sc-if>
+            <sc-if value="{{ tip }}"><span dir="rtl" style="position: absolute; z-index: 2; bottom: 10px; left: {{ cur.x }}; transform: translateX({{ tipShift }}); padding: 6px 12px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 600; white-space: nowrap; pointer-events: none">{{ tip }}</span></sc-if>
+            <input class="scrub" type="range" min="0" max="159" step="1" value="{{ curVal }}" onChange="{{ slide }}" onBlur="{{ leave }}" aria-label="תאריך בגרף" aria-valuetext="{{ curText }}">
+          </div>
+        </div>
+        <div class="mon" aria-hidden="true" dir="ltr" style="position: relative; height: 26px; margin-left: 66px"><sc-for list="{{ months }}" as="q"><span style="position: absolute; top: 6px; left: {{ q.x }}; transform: translateX(-50%); font-size: 15px; white-space: nowrap">{{ q.name }}</span></sc-for></div>
+        <p style="margin: 6px 0 0; font-size: 15px; color: var(--soft)">{{ dotNote }}</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="body" style="padding: 30px 48px 48px; display: flex; flex-wrap: wrap; gap: 28px 56px; align-items: flex-start">
+    <aside class="side" style="flex: 1 1 320px; max-width: 360px">
+      <h2 style="margin: 0 0 4px; font-family: Karantina, sans-serif; font-size: 48px; line-height: 1">נשאר פתוח</h2>
+      <sc-if value="{{ noTasks }}"><p style="margin: 0; padding: 14px 0; border-top: 1px solid var(--rule)">הכול מטופל.</p></sc-if>
+      <sc-for list="{{ tasks }}" as="k">
+        <div style="padding: 14px 0 12px; border-top: 1px solid var(--rule)"><b style="display: block; font-size: 19px; line-height: 1.35">{{ k.head }}</b><p style="margin: 2px 0 8px">{{ k.why }}</p>
+          <div style="display: flex; gap: 6px"><button type="button" onClick="{{ k.go }}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">{{ k.act }}</button><button type="button" onClick="{{ k.later }}" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--soft)">לא עכשיו</button></div></div>
+      </sc-for>
+      <p style="margin: 0; padding: 14px 0; border-top: 1px solid var(--rule); font-size: 18px">מזומן פנוי להשקעות: <bdi dir="ltr" style="font-weight: 700">{{ cash }}</bdi><sc-if value="{{ cashEdit }}"> <button type="button" class="link" onClick="{{ cashEdit }}">לעדכן</button></sc-if></p>
+    </aside>
+    <section class="list" aria-label="{{ colsLabel }}" style="flex: 999 1 620px; min-width: 0">
+      <div class="cols" style="padding: 0 16px 8px; display: grid; grid-template-columns: 28px minmax(0, 1fr) 100px 100px 100px; gap: 16px; font-size: 15px; color: var(--soft)"><span></span><span>מניה</span><span style="text-align: left">{{ colA }}</span><span style="text-align: left">{{ colB }}</span><span style="text-align: left">{{ colC }}</span></div>
+        <sc-for list="{{ ups }}" as="s">
+          <div style="border-top: 1px solid var(--rule); background: {{ s.rowBg }}">
+            <button type="button" class="row cols" onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="width: 100%; min-height: 68px; padding: 6px 16px; border: 0; background: transparent; display: grid; grid-template-columns: 28px minmax(0, 1fr) 100px 100px 100px; align-items: center; gap: 16px; text-align: right">
+              <span style="font-size: 18px; font-weight: 600; color: var(--soft)">{{ s.place }}</span>
+              <span style="display: flex; align-items: baseline; gap: 14px; min-width: 0"><b dir="ltr" style="font-family: Karantina, sans-serif; font-size: 42px; line-height: 1">{{ s.t }}</b><span class="nm" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.name }}</span></span>
+              <span dir="ltr" style="font-size: 19px; text-align: left">{{ s.a }}</span>
+              <span dir="ltr" style="font-size: 19px; text-align: left; color: {{ s.ink }}">{{ s.b }}</span>
+              <b dir="ltr" style="font-size: 24px; text-align: left; color: {{ s.ink }}">{{ s.c }}</b>
+            </button>
+            <sc-if value="{{ s.open }}">
+              <div class="open" style="padding: 0 60px 20px 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 32px">
+                <div style="flex: 1 1 300px"><p style="margin: 0 0 6px; max-width: 56ch">{{ s.why }}</p><span style="color: var(--soft)">{{ s.qty }} מניות, קנית ב-<bdi dir="ltr">{{ s.avg }}</bdi>, היום <bdi dir="ltr">{{ s.price }}</bdi></span></div>
+                <div style="display: flex; gap: 8px"><button type="button" class="btn-line" onClick="{{ s.buy }}">לקנות עוד</button><button type="button" class="btn-line" onClick="{{ s.sell }}">למכור</button><button type="button" class="btn-line" onClick="{{ s.edit }}">לערוך</button><a href="{{ s.href }}" style="box-sizing: border-box; min-height: 44px; padding: 9px 16px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">ניתוח</a></div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{ hasDowns }}"><div style="padding: 6px 16px; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 16px">מתחת לקו: בהפסד</div></sc-if>
+        <sc-for list="{{ downs }}" as="s">
+          <div style="border-top: 1px solid var(--rule); background: {{ s.rowBg }}">
+            <button type="button" class="row cols" onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="width: 100%; min-height: 68px; padding: 6px 16px; border: 0; background: transparent; display: grid; grid-template-columns: 28px minmax(0, 1fr) 100px 100px 100px; align-items: center; gap: 16px; text-align: right">
+              <span style="font-size: 18px; font-weight: 600; color: var(--soft)">{{ s.place }}</span>
+              <span style="display: flex; align-items: baseline; gap: 14px; min-width: 0"><b dir="ltr" style="font-family: Karantina, sans-serif; font-size: 42px; line-height: 1">{{ s.t }}</b><span class="nm" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ s.name }}</span></span>
+              <span dir="ltr" style="font-size: 19px; text-align: left">{{ s.a }}</span>
+              <span dir="ltr" style="font-size: 19px; text-align: left; color: {{ s.ink }}">{{ s.b }}</span>
+              <b dir="ltr" style="font-size: 24px; text-align: left; color: {{ s.ink }}">{{ s.c }}</b>
+            </button>
+            <sc-if value="{{ s.open }}">
+              <div class="open" style="padding: 0 60px 20px 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 32px">
+                <div style="flex: 1 1 300px"><p style="margin: 0 0 6px; max-width: 56ch">{{ s.why }}</p><span style="color: var(--soft)">{{ s.qty }} מניות, קנית ב-<bdi dir="ltr">{{ s.avg }}</bdi>, היום <bdi dir="ltr">{{ s.price }}</bdi></span></div>
+                <div style="display: flex; gap: 8px"><button type="button" class="btn-line" onClick="{{ s.buy }}">לקנות עוד</button><button type="button" class="btn-line" onClick="{{ s.sell }}">למכור</button><button type="button" class="btn-line" onClick="{{ s.edit }}">לערוך</button><a href="{{ s.href }}" style="box-sizing: border-box; min-height: 44px; padding: 9px 16px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">ניתוח</a></div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{ more }}"><button type="button" onClick="{{ showAll }}" class="btn-more">{{ more }}</button></sc-if>
+      <sc-if value="{{ isEmpty }}"><p style="margin: 0; padding: 14px 16px; border-top: 1px solid var(--rule)">עוד אין מניות בתיק הזה.</p></sc-if>
+        <sc-if value="{{ goneT }}"><button type="button" class="btn-more" onClick="{{ flipGone }}">{{ goneT }}</button></sc-if>
+        <sc-for list="{{ gone }}" as="g"><button type="button" class="gonerow" onClick="{{ g.go }}"><span>{{ g.d }}</span><b class="k" dir="ltr">{{ g.t }}</b><span>{{ g.q }}</span><b dir="ltr" style="color: {{ g.c }}">{{ g.p }}</b></button></sc-for>
+        <button type="button" class="link" onClick="{{ add }}">+ להוסיף מניה</button>
+    </section>
+  </main>
+</div>

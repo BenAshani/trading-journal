@@ -1,0 +1,40 @@
+<div dir="rtl" style="">
+<section class="th" style="padding: 0 48px 24px; background: var(--red); color: var(--paper); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 48px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 28px"><h1 class="k" dir="ltr" style="margin: 0; font-size: 132px; line-height: .8">{{ t.t }}</h1><p style="margin: 0; font-size: 18px"><b>{{ t.kind }}</b><br>{{ t.when }}</p></div>
+    <p style="margin: 0; text-align: left"><span style="display: block; font-size: 18px">{{ t.resLabel }}</span><bdi class="n" dir="ltr" style="font-size: 104px; line-height: 1">{{ t.res }}</bdi></p>
+  </section>
+  <section class="area" style="padding: 30px 48px 0">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px"><h2 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.35">{{ verdict }}</h2>
+      <sc-if value="{{ closed }}"><div dir="ltr" style="display: flex; align-items: center; gap: 10px"><button type="button" onClick="{{ prev }}" aria-label="העסקה הקודמת" style="width: 44px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 4px; background: transparent"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="display: block; margin: auto"><path d="M12 2L4 9L12 16" style="fill: none; stroke: var(--ink); stroke-width: 2.6"></path></svg></button><span dir="rtl" style="min-width: 96px; text-align: center">{{ pos }}</span><button type="button" onClick="{{ next }}" aria-label="העסקה הבאה" style="width: 44px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 4px; background: transparent"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="display: block; margin: auto"><path d="M6 2L14 9L6 16" style="fill: none; stroke: var(--ink); stroke-width: 2.6"></path></svg></button></div></sc-if>
+    </div>
+    <div dir="ltr" style="display: flex; gap: 14px; margin-top: 22px">
+      <div class="prices" style="position: relative; flex: none; width: 132px; height: 380px"><sc-for list="{{ prices }}" as="q"><span style="position: absolute; right: 0; top: {{ q.y }}; transform: translateY(-50%); text-align: right; white-space: nowrap; font-size: 17px; line-height: 1.2"><b>{{ q.v }}</b><span dir="rtl" style="display: block; font-size: 15px; color: var(--soft)">{{ q.n }}</span></span></sc-for></div>
+      <div class="plotw" style="position: relative; flex: 1; min-width: 0; height: 380px">
+        <sc-for list="{{ blocks }}" as="b"><div class="blk" style="position: absolute; left: {{ b.x }}; width: {{ b.w }}; top: {{ b.y }}; height: {{ b.h }}; box-sizing: border-box; border-right: 3px solid var(--paper); background: {{ b.c }}"><span dir="rtl" style="position: absolute; left: 0; right: 0; top: {{ b.ty }}; transform: translateY({{ b.ts }}); padding: 0 8px; text-align: center; color: {{ b.ink }}; line-height: 1.25"><b class="n" dir="ltr" style="display: block; font-size: 42px; line-height: 1.15">{{ b.v }}</b><small style="font-size: 16px; white-space: nowrap">{{ b.n }}</small></span></div></sc-for>
+        <sc-if value="{{ risk }}"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ zero }}; height: {{ risk.h }}; box-sizing: border-box; border: 2px dashed {{ risk.c }}; border-top: 0"></span></sc-if>
+        <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ zero }}; height: 3px; margin-top: -1.5px; background: var(--ink)"></span>
+      </div>
+    </div>
+    <p style="margin: 10px 0 0; font-size: 15px; color: var(--soft)">רוחב: כמה מניות. גובה: רווח או הפסד למניה. המסגרת המקווקוות: מה שסיכנת.</p>
+  </section>
+  <main class="two" style="padding: 32px 48px 56px; display: flex; flex-wrap: wrap; gap: 32px 64px; align-items: flex-start">
+    <section style="flex: 999 1 520px; min-width: 0">
+      <h2 class="k" style="margin: 0 0 10px; font-size: 48px; line-height: 1">למה נכנסת?</h2>
+      <sc-if value="{{ t.w }}"><p dir="auto" style="margin: 0 0 14px; font-size: 20px; line-height: 1.55; max-width: 62ch">{{ t.w }}</p></sc-if>
+      <sc-if value="{{ noWhy }}"><label style="display: block; max-width: 720px"><span style="display: block; margin-bottom: 8px">עוד לא כתבת. גם שורה אחת מספיקה.</span><textarea rows="3" value="{{ draft }}" onChange="{{ write }}" style="display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); font-size: 18px; resize: vertical"></textarea></label><button type="button" onClick="{{ save }}" style="margin-top: 10px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">לשמור</button></sc-if>
+      <sc-if value="{{ t.c }}"><h3 style="margin: 14px 0 4px; font-size: 19px">מה היה בפועל</h3><p dir="auto" style="margin: 0; line-height: 1.6; max-width: 66ch">{{ t.c }}</p></sc-if>
+    </section>
+    <sc-if value="{{ open }}"><section style="flex: 1 1 380px; max-width: 460px; padding: 22px 26px 26px; box-sizing: border-box; background: var(--ink); color: var(--paper)">
+      <h2 class="k" style="margin: 0; font-size: 48px; line-height: 1">למכור</h2>
+      <p style="margin: 8px 0 0; display: flex; align-items: baseline; justify-content: space-between"><span>{{ sellQ }} מניות</span><b class="n" dir="ltr" style="font-size: 50px; line-height: 1.1">{{ sellV }}</b></p>
+      <input class="scrub2" type="range" min="0" max="{{ left }}" step="1" value="{{ sellN }}" onChange="{{ setSell }}" aria-label="כמה מניות למכור">
+      <div style="display: flex; gap: 6px; margin: 4px 0 14px"><sc-for list="{{ parts }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="flex: 1; min-height: 44px; border: 2px solid var(--paper); border-radius: 4px; background: {{ o.bg }}; color: {{ o.c }}; font-weight: 700">{{ o.name }}</button></sc-for></div>
+      <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>במחיר</span><span dir="ltr" style="font-size: 20px; font-weight: 700">$ <input inputmode="decimal" value="{{ px }}" onChange="{{ setPx }}" style="width: 110px; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font-weight: 700"></span></label>
+      <button type="button" style="width: 100%; min-height: 52px; margin-top: 16px; border: 0; border-radius: 4px; background: var(--red); color: var(--paper); font-weight: 700" onClick="{{ sellNow }}">מכרתי</button>
+      <div style="display: flex; justify-content: space-between; margin-top: 8px"><button type="button" style="min-height: 46px; padding: 0; border: 0; background: transparent" onClick="{{ stopHit }}">נסגר בסטופ</button><button type="button" style="min-height: 46px; padding: 0; border: 0; background: transparent" onClick="{{ more }}">קניתי עוד</button><button type="button" style="min-height: 46px; padding: 0; border: 0; background: transparent" onClick="{{ move }}">להזיז סטופ</button></div>
+    </section></sc-if>
+    <sc-if value="{{ closed }}"><section style="flex: 1 1 300px; max-width: 420px"><h2 class="k" style="margin: 0 0 6px; font-size: 48px; line-height: 1">הפרטים</h2>
+      <sc-for list="{{ facts }}" as="f"><div style="min-height: 46px; padding: 8px 0; box-sizing: border-box; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 16px"><span style="color: var(--soft)">{{ f.n }}</span><b><bdi>{{ f.v }}</bdi></b></div></sc-for>
+      <div style="border-top: 1px solid var(--rule); display: flex; gap: 20px"><button type="button" style="min-height: 48px; padding: 0; border: 0; background: transparent; font-weight: 700" onClick="{{ edit }}">לתקן פרטים</button><button type="button" style="min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--red)" onClick="{{ del }}">למחוק</button></div></section></sc-if>
+  </main>
+</div>

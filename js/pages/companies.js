@@ -1,0 +1,19 @@
+// companies.js — מחקר: כל הניתוחים, הרעיונות ורשימת המעקב
+const CH = ['החברה', 'איך מרוויחה', 'מתחרים', 'שותפות', 'טזה', 'סיכונים', 'מתי יוצאים'];
+class CompaniesPage extends UI.View {
+  constructor(p) { super(p); this.state = { q: '', tab: 'all', manage: false, logos: {} }; }
+  async componentDidMount() { for (const t of Calc.companies().map((x) => x.t)) { const l = await Market.logo(t); if (l && this._live) this.setState((s) => ({ logos: { ...s.logos, [t]: l } })); } }
+  renderVals() {
+    const s = this.state, q = s.q.trim().toUpperCase(), hit = (t, n) => !q || t.includes(q) || (n || '').toUpperCase().includes(q), catOf = Object.fromEntries(Store.list(K.cats).map((c) => [c.id, c.name]));
+    const rec = Calc.companies(), have = new Set(rec.map((x) => x.t)), extra = Calc.holdings('me').filter((h) => Calc.left(h) > 0 && !have.has(h.ticker)).map((h) => ({ t: h.ticker, c: {}, segs: CH.map(() => false) }));
+    const CO = [...rec, ...extra].map((x) => [x.t, companyName(x.t), x.c.blurb || '', colorOf(x.t), x.segs.map(Number).join(''), catOf[x.c.categoryId] || '', x.segs.some(Boolean) && x.c.updatedAt ? dayY(ymd(x.c.updatedAt)) : '', Calc.held(x.t)]).sort((a, b) => b[7] - a[7] || b[4].split('1').length - a[4].split('1').length || (a[0] < b[0] ? -1 : 1));
+    const cats = Store.list(K.cats).map((c) => c.name), F = (c) => (q ? true : s.tab === 'all' || (s.tab === 'mine' ? c[7] : c[5] === s.tab)), groups = {}; Store.list(K.watch).forEach((w) => (groups[w.group || 'בלי קבוצה'] ||= []).push(w));
+    const list = CO.filter((c) => F(c) && hit(c[0], c[1])), wl = Object.entries(groups).sort((a, b) => (a[0] === 'בלי קבוצה') - (b[0] === 'בלי קבוצה')).map(([name, l]) => ({ name, l: l.filter((w) => hit(w.ticker)).map((w) => ({ t: w.ticker, u: 'https://www.tradingview.com/chart/?symbol=' + w.ticker, title: w.note || '', edit: s.manage, go: (e) => { if (this.state.manage) { e.preventDefault(); Act.watch(w.id); } } })) })).filter((g) => g.l.length);
+    const ideas = Store.list(K.ideas).map((o) => ({ t: o.ticker, href: '#/idea/' + o.ticker, line: o.why ? o.why : 'עוד לא כתבת למה.' })), next = !ideas.length && rec.filter((x) => x.segs.some(Boolean) && !x.segs[4] && !Calc.held(x.t)).sort((a, b) => (b.c.updatedAt || 0) - (a.c.updatedAt || 0))[0]; if (next) ideas.push({ t: next.t, href: '#/idea/' + next.t, line: 'התחלת לנתח ב-' + dayY(ymd(next.c.updatedAt)) + ', ועוד לא כתבת למה.' });
+    return { ideas, newIdea: () => Act.newIdea(), addCo: () => Act.newCompany(q), addWatch: () => Act.watch(), manage: () => this.setState({ manage: !s.manage }), manageT: s.manage ? 'סיימתי' : 'לערוך', watchNote: s.manage ? 'לחיצה על מניה פותחת אותה לעריכה.' : 'לחיצה פותחת את הגרף ב-TradingView.', cats: () => Act.categories(), q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+      tabs: [['all', 'הכול'], ['mine', 'בתיק שלי'], ...cats.map((c) => [c, c])].map(([k, name]) => { const on = s.tab === k && !q; return { name, on, w: on ? 700 : 500, line: on ? RED : 'transparent', go: () => this.setState({ tab: k, q: '' }) }; }),
+      rows: list.map(([t, n, blurb, c, w, cat, d, held]) => { const done = [...w].filter((x) => x === '1').length; return { t, n, c, logo: s.logos[t], l: s.logos[t] ? '' : /[A-Za-z]/.test(n[0]) ? n[0] : t[0], held: held ? 'בתיק' : '', d: d || 'עוד לא נותח', href: '#/research/' + t, aria: t + ', ' + n + ', ' + done + ' מתוך 7 פרקים' + (held ? ', בתיק' : ''),
+        segs: CH.map((name, i) => { const on = w[i] === '1'; return { n: name, bg: on ? c : '#FFFFFF', ink: on ? '#FFFFFF' : GREY, b: on ? c : '#DDD0D2', s: on ? '1px solid rgba(255,255,255,.35)' : i && w[i - 1] !== '1' ? '0' : '1px solid #DDD0D2' }; }) }; }),
+      none: !list.length ? 'אין ניתוח' + (q ? ' של ' + q : ' כאן') + (wl.length && q ? ', אבל היא במעקב למטה.' : '.') : '', watch: wl };
+  }
+}

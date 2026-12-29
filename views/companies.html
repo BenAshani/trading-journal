@@ -1,0 +1,28 @@
+<div dir="rtl" style="">
+<section class="mast" style="padding: 2px 48px 28px; background: var(--red); color: var(--paper); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 48px">
+    <h1 class="k" style="margin: 0; font-size: 104px; line-height: .86">מה אני מכיר</h1>
+    <label style="width: 340px; max-width: 100%"><span style="display: block; margin-bottom: 6px; font-size: 18px">חיפוש מניה</span><input type="search" dir="ltr" value="{{ q }}" onChange="{{ setQ }}" autocapitalize="characters" style="width: 100%; min-height: 52px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 700"></label>
+  </section>
+  <section class="list" aria-label="הניתוחים" style="padding: 22px 48px 0">
+    <div class="flt" role="group" aria-label="סינון" style="display: flex; flex-wrap: wrap; margin-bottom: 14px"><sc-for list="{{ tabs }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="min-height: 46px; padding: 0 14px; border: 0; border-bottom: 3px solid {{ o.line }}; background: transparent; font-weight: {{ o.w }}">{{ o.name }}</button></sc-for><button type="button" class="link" style="margin-inline-start: auto" onClick="{{ cats }}">תחומים</button><button type="button" class="link" onClick="{{ addCo }}">+ ניתוח</button></div>
+    <div style="display: grid; gap: 5px"><sc-for list="{{ rows }}" as="r">
+      <a class="co" href="{{ r.href }}" aria-label="{{ r.aria }}" style="min-height: 68px; display: grid; grid-template-columns: 330px minmax(0, 1fr) 116px; align-items: stretch">
+        <span class="tk k" style="position: relative; overflow: hidden; padding: 0 18px; background: {{ r.c }}; color: var(--paper); display: flex; align-items: center; gap: 14px; font-size: 48px; line-height: 1"><span class="lg" dir="ltr" aria-hidden="true" style="position: absolute; left: 14px; top: 50%; font-family: Anton, sans-serif; font-weight: 400; font-size: 78px; line-height: 1; opacity: .3"><sc-if value="{{ r.logo }}"><img src="{{ r.logo }}" alt=""></sc-if>{{ r.l }}</span><span dir="ltr" style="position: relative">{{ r.t }}</span><span class="cn" style="position: relative; font-family: 'IBM Plex Sans Hebrew', sans-serif; font-weight: 500; font-size: 17px">{{ r.n }}</span></span>
+        <span class="segs" aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for list="{{ r.segs }}" as="g"><span class="sg" style="box-sizing: border-box; padding: 0 4px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; line-height: 1.2; background: {{ g.bg }}; color: {{ g.ink }}; border: 1px solid {{ g.b }}; border-inline-start: {{ g.s }}">{{ g.n }}</span></sc-for></span>
+        <span class="ed" style="padding-inline-start: 14px; align-self: center; font-size: 15px; line-height: 1.35; text-align: left"><b class="hb" style="display: block">{{ r.held }}</b><span style="color: var(--soft)">{{ r.d }}</span></span>
+      </a></sc-for></div>
+    <sc-if value="{{ none }}"><p style="margin: 10px 0 0; font-size: 19px">{{ none }}</p></sc-if>
+  </section>
+  <main class="low" style="padding: 48px 48px 56px; display: flex; flex-wrap: wrap; gap: 36px 64px; align-items: flex-start">
+    <section style="flex: 1 1 320px; max-width: 400px">
+      <h2 class="k" style="margin: 0 0 8px; font-size: 48px; line-height: 1">רעיונות</h2>
+      <sc-for list="{{ ideas }}" as="o"><a href="{{ o.href }}" style="display: block; margin-bottom: 6px; padding: 18px 22px 20px; background: var(--night); color: var(--paper)"><span class="k" style="display: block; font-size: 36px; line-height: 1.15">אני רוצה לקנות <span dir="ltr">{{ o.t }}</span> כי...</span><span style="display: block; margin-top: 8px">{{ o.line }}</span></a></sc-for>
+      <button type="button" class="link" onClick="{{ newIdea }}">+ רעיון חדש</button>
+    </section>
+    <section aria-label="במעקב" style="flex: 999 1 560px; min-width: 0">
+      <h2 class="k" style="margin: 0; font-size: 48px; line-height: 1">במעקב</h2>
+      <p style="margin: 4px 0 10px; color: var(--soft)">{{ watchNote }} <button type="button" class="link" onClick="{{ manage }}">{{ manageT }}</button> <button type="button" class="link" onClick="{{ addWatch }}">+ מניה</button></p>
+      <sc-for list="{{ watch }}" as="g"><div style="padding: 10px 0; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px"><b style="flex: 0 0 140px">{{ g.name }}</b><div style="flex: 1 1 280px; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ g.l }}" as="w"><a class="wl" href="{{ w.u }}" target="_blank" rel="noopener" title="{{ w.title }}" onClick="{{ w.go }}" dir="ltr" style="box-sizing: border-box; min-width: 62px; min-height: 44px; padding: 9px 10px; border-radius: 4px; background: var(--tint); font-weight: 700; text-align: center">{{ w.t }}</a></sc-for></div></div></sc-for>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,55 @@
+<div dir="rtl" style="">
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+    <section class="sum" aria-live="polite" style="flex: 1 1 380px; max-width: 436px; box-sizing: border-box; padding: 14px 48px 30px 28px; background: var(--red); color: var(--paper); display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 500">{{ bigLabel }}</h1>
+      <p class="n" dir="ltr" style="margin: 6px 0 10px; font-size: 118px; line-height: 1.1; text-align: right">{{ qty }}</p>
+      <p style="margin: 0; font-size: 20px; line-height: 1.45">עולה <bdi dir="ltr" style="font-weight: 700">{{ cost }}</bdi><br>אם הסטופ נתפס, מפסיד <bdi dir="ltr" style="font-weight: 700">{{ riskNow }}</bdi></p>
+      <div role="group" aria-label="מה עושים" style="margin-top: auto; padding-top: 24px"><sc-for list="{{ modes }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-top: 1px solid var(--red-rule); background: {{ o.bg }}; color: var(--paper); font-weight: {{ o.w }}; text-align: right">{{ o.name }}</button></sc-for><a href="#/idea" style="display: block; box-sizing: border-box; min-height: 46px; padding: 10px 14px; border-top: 1px solid var(--red-rule)">רעיון לטווח ארוך</a></div>
+    </section>
+    <section class="graph" aria-label="העסקה" style="flex: 999 1 620px; min-width: 0; box-sizing: border-box; padding: 24px 28px 16px 48px">
+      <p style="margin: 0 0 14px; font-size: 19px; font-weight: 600">{{ say }}</p>
+      <div dir="ltr" style="display: flex; gap: 14px">
+        <div class="prices" style="position: relative; flex: none; width: 96px; height: 420px"><sc-for list="{{ prices }}" as="q"><span style="position: absolute; right: 0; top: {{ q.y }}; transform: translateY(-50%); text-align: right; white-space: nowrap; line-height: 1.2"><b style="font-size: 18px">{{ q.v }}</b><span dir="rtl" style="display: block; font-size: 15px; color: var(--soft)">{{ q.n }}</span></span></sc-for></div>
+        <div class="plotw" ref="{{ plot }}" style="position: relative; flex: 1; min-width: 0; height: 420px; background: var(--tint); overflow: hidden">
+          <sc-for list="{{ handles }}" as="h"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ h.y }}; margin-top: -1px; border-top: 2px dashed {{ h.c }}"></span></sc-for>
+          <sc-for list="{{ blocks }}" as="b"><div class="blk" style="position: absolute; left: {{ b.x }}; width: {{ b.w }}; top: {{ b.y }}; height: {{ b.h }}; box-sizing: border-box; border-right: 3px solid var(--tint); background: {{ b.c }}; color: {{ b.ink }}; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.25; overflow: hidden"><b class="n" dir="ltr" style="font-size: 42px; line-height: 1.15">{{ b.v }}</b><small dir="rtl" style="font-size: 16px">{{ b.n }}</small></div></sc-for>
+          <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{ zero }}; height: 3px; margin-top: -1.5px; background: var(--ink)"></span>
+          <sc-for list="{{ handles }}" as="h"><button type="button" class="hd" onPointerDown="{{ h.down }}" onPointerMove="{{ h.move }}" onPointerUp="{{ h.up }}" onKeyDown="{{ h.key }}" aria-label="{{ h.label }}" style="position: absolute; left: 0; right: 0; top: {{ h.y }}; height: 44px; margin-top: -22px; padding: 0; border: 0; background: transparent"><span class="kn" aria-hidden="true" style="position: absolute; right: {{ h.r }}; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: {{ h.c }}; border: 3px solid var(--paper); box-sizing: border-box"><svg width="26" height="26" viewBox="0 0 26 26" style="display: block"><path d="M9 11L13 7L17 11M9 15L13 19L17 15" style="fill: none; stroke: var(--paper); stroke-width: 2.2"></path></svg></span></button></sc-for>
+        </div>
+      </div>
+      <p class="tip" style="margin: 10px 0 0; font-size: 15px; color: var(--soft)">גרור את הקווים. סטופ קרוב יותר, יותר מניות באותו סיכון.</p>
+    </section>
+  </div>
+  <main class="body" style="padding: 32px 48px 56px; display: flex; flex-wrap: wrap; gap: 32px 64px; align-items: flex-start">
+    <section style="flex: 999 1 560px; min-width: 0">
+      <h2 class="k" style="margin: 0 0 12px; font-size: 48px; line-height: 1">העסקה</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px">
+        <label><span style="display: block; margin-bottom: 4px">מניה</span><input dir="ltr" value="{{ tk }}" onChange="{{ setTk }}" autocapitalize="characters" style="width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); font-size: 18px; font-weight: 700"></label>
+        <label><span style="display: block; margin-bottom: 4px">כניסה</span><input dir="ltr" inputmode="decimal" value="{{ eTxt }}" onChange="{{ setE }}" class="field"></label>
+        <label><span style="display: block; margin-bottom: 4px">סטופ</span><input dir="ltr" inputmode="decimal" value="{{ sTxt }}" onChange="{{ setS }}" class="field"></label>
+        <sc-if value="{{ done }}"><label><span style="display: block; margin-bottom: 4px">כמות שקנית</span><input dir="ltr" inputmode="numeric" value="{{ qTxt }}" onChange="{{ setQ }}" class="field"></label></sc-if>
+        <label><span style="display: block; margin-bottom: 4px">{{ dateLabel }}</span><input dir="ltr" type="date" value="{{ date }}" onChange="{{ setDate }}" class="field"></label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px 32px; margin-top: 16px"><sc-for list="{{ picks }}" as="g"><div role="group" aria-label="{{ g.name }}" style="display: flex; align-items: center; gap: 6px"><span style="margin-inline-end: 6px">{{ g.name }}</span><sc-for list="{{ g.opts }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="min-width: 60px; min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 4px; background: {{ o.bg }}; color: {{ o.c }}; font-weight: 700">{{ o.name }}</button></sc-for></div></sc-for></div>
+
+      <h2 class="k" style="margin: 34px 0 6px; font-size: 48px; line-height: 1">איפה מוכרים</h2>
+      <sc-for list="{{ tgs }}" as="g"><div class="tg" style="padding: 12px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px 16px; align-items: end">
+        <label><span style="display: block; margin-bottom: 4px">במחיר</span><input dir="ltr" inputmode="decimal" value="{{ g.p }}" onChange="{{ g.setP }}" class="field"></label>
+        <label><span style="display: block; margin-bottom: 4px">מוכרים</span><select value="{{ g.f }}" onChange="{{ g.setF }}" style="width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); font-size: 18px; font-family: inherit; color: inherit"><option value="0.25">רבע</option><option value="0.33">שליש</option><option value="0.5">חצי</option><option value="1">הכול</option></select></label>
+        <label><span style="display: block; margin-bottom: 4px">ואז הסטופ עולה ל-</span><input dir="ltr" inputmode="decimal" value="{{ g.ns }}" onChange="{{ g.setN }}" class="field"></label>
+        <button type="button" onClick="{{ g.del }}" style="min-height: 48px; padding: 0 6px; border: 0; background: transparent; color: var(--red); justify-self: start">להוריד</button>
+      </div></sc-for>
+      <sc-if value="{{ canAdd }}"><button type="button" onClick="{{ addT }}" style="width: 100%; min-height: 50px; border: 0; border-top: 1px solid var(--rule); background: transparent; font-weight: 700; text-align: right">+ עוד יעד</button></sc-if>
+
+      <h2 class="k" style="margin: 28px 0 10px; font-size: 48px; line-height: 1">למה נכנסים?</h2>
+      <textarea aria-label="למה נכנסים" rows="4" value="{{ why }}" onChange="{{ setWhy }}" style="display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); font-size: 18px; line-height: 1.55; resize: vertical"></textarea>
+    </section>
+    <aside style="flex: 1 1 340px; max-width: 420px">
+      <h2 class="k" style="margin: 0; font-size: 48px; line-height: 1">לפני שנכנסים</h2>
+      <p style="margin: 4px 0 12px; font-weight: 600; color: {{ okC }}">{{ okText }}</p>
+      <sc-for list="{{ checks }}" as="c"><label class="ck" style="position: relative; min-height: 50px; box-sizing: border-box; padding: 9px 0; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 14px"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.flip }}"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid {{ c.b }}; border-radius: 4px; background: {{ c.bg }}"><svg width="24" height="24" viewBox="0 0 24 24" style="display: block; opacity: {{ c.o }}"><path d="M5 12L10 17L19 7" style="fill: none; stroke: var(--paper); stroke-width: 3"></path></svg></span><span style="font-weight: {{ c.w }}">{{ c.name }}</span></label></sc-for>
+      <button type="button" style="width: 100%; min-height: 54px; margin-top: 18px; border: 0; border-radius: 4px; background: var(--red); color: var(--paper); font-size: 18px; font-weight: 700" onClick="{{ save }}">{{ saveText }}</button>
+      <sc-if value="{{ del }}"><button type="button" class="link" style="margin-top: 10px" onClick="{{ del }}">למחוק את התכנון</button></sc-if>
+    </aside>
+  </main>
+</div>

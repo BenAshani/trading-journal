@@ -1,0 +1,41 @@
+<div dir="rtl" class="{{ cls }}" style="{{ theme }}; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; font-family: 'IBM Plex Sans Hebrew', sans-serif; font-size: 17px; line-height: 1.5; color: var(--paper); background: var(--bg)">
+  <header class="rh" style="flex: none; display: flex; align-items: center; gap: clamp(8px, 1.1vw, 28px); padding: 12px clamp(16px, 3.3vw, 48px); white-space: nowrap; border-bottom: 1px solid var(--line); position: relative; z-index: 5">
+    <button type="button" class="bk link" onClick="{{ back }}" style="padding: 10px 0; font-weight: 700">חזרה</button>
+    <span class="px" dir="ltr" style="display: flex; align-items: baseline; gap: 14px"><b class="k" style="font-size: 36px; line-height: 1">{{ t }}</b><b>{{ price }}</b><span style="font-weight: 700; color: {{ chgC }}">{{ chg }}</span></span>
+    <nav aria-label="חלקי הניתוח" style="margin-inline-start: auto; display: flex; min-width: 0; overflow-x: auto; gap: 2px">
+      <sc-for list="{{ stops }}" as="s"><button type="button" onClick="{{ s.go }}" aria-current="{{ s.cur }}" style="min-height: 44px; padding: 0 clamp(4px, .55vw, 12px); border: 0; border-bottom: 3px solid {{ s.line }}; background: transparent; color: {{ s.ink }}; font-weight: {{ s.w }}">{{ s.name }}</button></sc-for>
+    </nav>
+    <button class="sp" type="button" onClick="{{ toggleFull }}" aria-pressed="{{ full }}" style="min-height: 48px; padding: 0 12px; border: 2px solid var(--paper); border-radius: 4px; background: transparent; color: var(--paper); font-weight: 700">{{ fullLabel }}</button>
+    <button class="sp" type="button" onClick="{{ editGo }}" style="min-height: 48px; padding: 0 12px; border: 2px solid var(--paper); border-radius: 4px; background: transparent; color: var(--paper); font-weight: 700">{{ editLabel }}</button>
+    <a class="pl" href="{{ plan }}" style="box-sizing: border-box; min-height: 48px; padding: 0 14px; display: flex; align-items: center; border-radius: 4px; font-weight: 700; background: var(--accent); color: var(--paper)">לתכנן עסקה</a>
+  </header>
+  <div ref="{{ scroller }}" onScroll="{{ onScroll }}" onPointerMove="{{ point }}" onPointerLeave="{{ unpoint }}" tabindex="0" role="region" aria-label="{{ aria }}" style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; container-type: size; position: relative">
+    <div class="dw" style="position: sticky; top: 0; height: 0; z-index: 1; pointer-events: none"><div class="draw" style="position: absolute; top: 0; left: 0; width: 100%; height: 100cqh; overflow: hidden">
+      <canvas ref="{{ canvas }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.8) 46%, rgba(0,0,0,.42) 51%, rgba(0,0,0,.2) 56%, rgba(0,0,0,.11) 66%, rgba(0,0,0,.05) 82%, transparent)"></canvas>
+      <div data-last="1" style="pointer-events: auto; position: absolute; top: 0; bottom: 0; left: 0; width: 53%; visibility: hidden">
+        <div style="position: absolute; top: 0; height: 76%; left: 9%; right: 13%">
+          <sc-for list="{{ marks }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="position: absolute; left: 0; right: 0; top: {{ m.top }}; height: 52px; margin-top: -26px; padding: 0; border: 0; background: transparent; color: var(--paper); display: flex; align-items: center; gap: 14px; text-align: right"><span style="flex: none; width: 26px; height: 4px; background: {{ m.tick }}"></span><span style="flex: 1; min-height: 50px; box-sizing: border-box; padding: 0 18px; background: {{ m.bg }}; color: {{ m.ink }}; display: flex; align-items: center; justify-content: space-between"><b style="font-size: 19px">{{ m.name }}</b><b dir="ltr" style="font-family: Anton, sans-serif; font-weight: 400; font-size: 30px; line-height: 1.2">{{ m.price }}</b></span></button>
+          </sc-for>
+        </div>
+        <p style="position: absolute; left: 9%; right: 20%; top: 80%; margin: 0; font-size: 19px; line-height: 1.55">{{ sel.text }}</p>
+      </div>
+    </div></div>
+    <div class="txt" data-text="1" style="position: relative; z-index: 2; box-sizing: border-box; width: 41%; max-width: 620px; margin-inline-start: 5%">
+      <sc-for list="{{ secs }}" as="c"><section data-sec="{{ c.i }}" aria-label="{{ c.name }}" style="position: relative">
+        <div class="lead">
+          <sc-if value="{{ c.first }}"><span class="mark" dir="ltr" aria-hidden="true"><sc-if value="{{ logo }}"><img src="{{ logo }}" alt=""></sc-if>{{ letter }}</span></sc-if>
+          <sc-if value="{{ c.first }}"><h1 class="k big" dir="ltr">{{ t }}</h1></sc-if>
+          <sc-if value="{{ c.rest }}"><sc-if value="{{ c.ltr }}"><h2 class="n figure" dir="ltr">{{ c.big }}</h2></sc-if><sc-if value="{{ c.heb }}"><h2 class="k big">{{ c.big }}</h2></sc-if></sc-if>
+          <p style="margin: 0; font-size: clamp(22px, 2vw, 29px); line-height: 1.35; font-weight: 600; max-width: 24ch; text-wrap: balance">{{ c.lead }}</p>
+          <sc-if value="{{ c.note }}"><p class="note">{{ c.note }}</p></sc-if>
+          <sc-if value="{{ c.empty }}"><button type="button" class="ghost" onClick="{{ c.write }}">לכתוב את הפרק</button></sc-if>
+        </div>
+        <sc-if value="{{ c.last }}"><div class="plist" style="margin-bottom: 30px"><sc-for list="{{ marks }}" as="m"><button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="width: 100%; min-height: 54px; padding: 4px 12px; border: 0; border-top: 1px solid var(--line); background: {{ m.bg }}; color: {{ m.ink }}; display: flex; align-items: center; justify-content: space-between"><b style="font-size: 18px">{{ m.name }}</b><b class="n" dir="ltr" style="font-size: 28px; line-height: 1.2">{{ m.price }}</b></button></sc-for><p style="margin: 14px 0 0; min-height: 5em; font-size: 18px; line-height: 1.55">{{ sel.text }}</p></div></sc-if>
+        <sc-if value="{{ c.showBody }}"><div class="prose" onClick="{{ onBody }}" sc-html="{{ c.html }}"></div></sc-if>
+        <sc-if value="{{ c.showEdit }}"><div class="prose"><sc-for list="{{ c.fields }}" as="f"><h3>{{ f.name }}</h3><div class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="{{ f.name }}" data-key="{{ f.k }}" ref="{{ f.init }}"></div></sc-for></div></sc-if>
+        <sc-if value="{{ c.last }}"><sc-if value="{{ has }}"><div class="tools"><a href="{{ idea }}">רעיון השקעה</a><a href="{{ tv }}" target="_blank" rel="noopener">הגרף ב-TradingView</a><button type="button" onClick="{{ ask }}">לנתח עם Claude</button><button type="button" onClick="{{ addQ }}">להוסיף דוח רבעוני</button><button type="button" onClick="{{ info }}">שם, תחום ושלב</button><button type="button" onClick="{{ print }}">להדפיס או לשמור PDF</button><button type="button" onClick="{{ del }}">למחוק את הניתוח</button></div></sc-if></sc-if>
+      </section></sc-for>
+    </div>
+  </div>
+</div>

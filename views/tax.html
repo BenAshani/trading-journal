@@ -1,0 +1,26 @@
+<div dir="rtl" style="">
+<section class="mast" style="padding: 0 48px 26px; background: var(--red); color: var(--paper); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 48px">
+    <div aria-live="polite"><h1 style="margin: 0; font-size: 18px; font-weight: 500">{{ bigLabel }}</h1><p class="n" dir="ltr" style="margin: 0; font-size: 118px; line-height: 1.15; text-align: right">{{ big }}</p></div>
+    <sc-if value="{{ years.length }}"><div role="group" aria-label="שנה" style="display: flex; gap: 4px; margin-inline-start: auto"><sc-for list="{{ years }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" class="seg" style="background: {{ o.bg }}; font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div></sc-if>
+    <div role="group" aria-label="אילו מכירות" style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ srcs }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="min-height: 48px; padding: 0 18px; border: 0; border-radius: 4px; background: {{ o.bg }}; color: var(--paper); font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div>
+  </section>
+  <sc-if value="{{ ready }}"><section class="bars" aria-label="החשבון" style="padding: 34px 48px 0; display: grid; gap: 12px">
+    <sc-for list="{{ lines }}" as="l"><div class="bl" style="display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 20px"><span style="font-size: 19px; font-weight: 600">{{ l.name }}</span><div style="position: relative; height: 62px"><span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; inset-inline-start: {{ l.from }}; width: {{ l.w }}; min-width: 4px; background: {{ l.c }}"></span><b class="n" style="position: absolute; top: 50%; inset-inline-start: {{ l.tx }}; transform: translateY(-50%); padding: 0 16px; font-size: 34px; line-height: 1.2; color: {{ l.ink }}; white-space: nowrap"><bdi dir="ltr">{{ l.v }}</bdi></b></div></div></sc-for>
+  </section></sc-if>
+  <main class="body" style="padding: 40px 48px 56px; display: flex; flex-wrap: wrap; gap: 32px 64px; align-items: flex-start">
+    <section aria-label="המכירות" style="flex: 999 1 620px; min-width: 0">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 12px"><h2 class="k" style="margin: 0; font-size: 48px; line-height: 1">{{ n }}</h2><button type="button" style="min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; font-weight: 700" onClick="{{ csv }}">להוריד קובץ לרואה החשבון</button></div>
+      <table class="tt"><thead><tr><th scope="col" style="width: 13%">תאריך</th><th scope="col" style="width: 16%">מניה</th><th class="hid" scope="col" style="width: 13%">כמות</th><th class="hid" scope="col" style="width: 16%">מחיר</th><th class="hid" scope="col" style="width: 10%">שער</th><th scope="col" style="width: 16%">דולרים</th><th scope="col" style="width: 16%">שקלים</th></tr></thead>
+      <tbody><tr sc-each="{{ rows }}" as="r"><td>{{ r.d }}</td><th scope="row"><b dir="ltr">{{ r.t }}</b></th><td class="hid">{{ r.q }}</td><td class="hid"><bdi dir="ltr">{{ r.p }}</bdi></td><td class="hid">{{ r.x }}</td><td><b dir="ltr" style="color: {{ r.c }}">{{ r.g }}</b></td><td><b dir="ltr" style="color: {{ r.ci }}">{{ r.i }}</b></td></tr></tbody>
+      <tfoot><tr><th scope="row">סך הכול</th><td><br></td><td class="hid"><br></td><td class="hid"><br></td><td class="hid"><br></td><td><bdi dir="ltr">{{ sumU }}</bdi></td><td><bdi dir="ltr">{{ sumI }}</bdi></td></tr></tfoot></table>
+      <sc-if value="{{ more }}"><button type="button" onClick="{{ all }}" style="width: 100%; min-height: 52px; border: 0; background: transparent; font-weight: 700">{{ more }}</button></sc-if>
+    </section>
+    <aside style="flex: 1 1 300px; max-width: 380px">
+      <h2 class="k" style="margin: 0 0 8px; font-size: 48px; line-height: 1">החשבון</h2>
+      <label style="min-height: 58px; padding: 6px 0; box-sizing: border-box; border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>הפסד משנים קודמות</span><span dir="ltr" style="font-weight: 700; font-size: 18px">₪ <input inputmode="numeric" value="{{ carry }}" onChange="{{ setCarry }}" style="width: 96px; min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper)"></span></label>
+      <sc-for list="{{ sums }}" as="f"><div style="min-height: 48px; padding: 10px 0; box-sizing: border-box; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 16px"><span>{{ f.n }}</span><b dir="ltr">{{ f.v }}</b></div></sc-for>
+      <sc-if value="{{ unk }}"><p style="margin: 0; padding: 14px 0; border-top: 1px solid var(--rule)">{{ unk }}</p></sc-if>
+      <p style="margin: 0; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 16px">זה אומדן. המספר הקובע הוא הדוח השנתי של IBKR, וכדאי שרואה חשבון יעבור עליו.</p>
+    </aside>
+  </main>
+</div>

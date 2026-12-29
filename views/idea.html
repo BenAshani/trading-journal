@@ -1,0 +1,24 @@
+<div dir="rtl" style="position: relative; min-height: max(900px, 100vh); font-family: 'IBM Plex Sans Hebrew', sans-serif; font-size: 17px; line-height: 1.5; color: var(--paper); background: var(--night)">
+  <header class="ih" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 48px; border-bottom: 1px solid var(--night-rule)">
+    <a href="#/research" style="padding: 10px 0; font-weight: 700">חזרה למחקר</a>
+    <span style="color: var(--night-soft)">{{ left }}</span>
+    <button type="button" style="margin-inline-start: auto; min-height: 48px; padding: 0 24px; border: 0; border-radius: 4px; background: {{ saveBg }}; color: var(--paper); font-weight: 700" onClick="{{ save }}">{{ saveT }}</button>
+  </header>
+  <main class="im" style="padding: 44px 48px 64px; display: flex; flex-wrap: wrap; gap: 40px 72px; align-items: flex-start">
+    <form onSubmit="{{ stop }}" class="k sent" style="flex: 999 1 640px; min-width: 0; font-size: 66px; line-height: 1.28; font-weight: 700">
+      <h1 style="position: absolute; width: 1px; height: 1px; overflow: hidden; margin: 0">רעיון השקעה: {{ t }}</h1>
+      <span>אני רוצה לקנות <b dir="ltr">{{ t }}</b> כי</span>
+      <textarea class="f" rows="1" aria-label="למה לקנות" placeholder="הסיבה, במשפט אחד" value="{{ why }}" onChange="{{ setWhy }}"></textarea>
+      <span>אני קונה ב-<input class="f n" dir="ltr" inputmode="decimal" aria-label="מחיר קנייה" placeholder="$" value="{{ buy }}" onChange="{{ setBuy }}" style="width: {{ wBuy }}; font-size: .78em; font-family: Anton, sans-serif; font-weight: 400"> ומתחיל למכור ב-<input class="f n" dir="ltr" inputmode="decimal" aria-label="מחיר יעד" placeholder="$" value="{{ tgt }}" onChange="{{ setTgt }}" style="width: {{ wTgt }}; font-size: .78em; font-family: Anton, sans-serif; font-weight: 400">.</span>
+      <br><span>אני טועה אם</span>
+      <textarea class="f" rows="1" aria-label="מתי הרעיון נשבר" placeholder="מה צריך לקרות" value="{{ bad }}" onChange="{{ setBad }}"></textarea>
+      <span>ואז אני יוצא, לכל המאוחר ב-<input class="f n" dir="ltr" inputmode="decimal" aria-label="מחיר יציאה" placeholder="$" value="{{ out }}" onChange="{{ setOut }}" style="width: {{ wOut }}; font-size: .78em; font-family: Anton, sans-serif; font-weight: 400">.</span>
+    </form>
+    <aside style="flex: 1 1 340px; max-width: 420px">
+      <sc-if value="{{ calc }}"><section aria-live="polite" style="margin-bottom: 26px; padding: 18px 22px 20px; background: var(--blue)"><label style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>כמה כסף</span><span dir="ltr" style="font-size: 20px; font-weight: 700">$ <input inputmode="numeric" value="{{ amt }}" onChange="{{ setAmt }}" style="width: 110px; min-height: 46px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font-weight: 700"></span></label><p style="margin: 12px 0 0; font-size: 19px; line-height: 1.5">{{ calc }}</p></section></sc-if>
+      <sc-if value="{{ hasFacts }}"><h2 class="k" style="margin: 0 0 2px; font-size: 44px; line-height: 1">מה כבר יודעים</h2>
+      <p style="margin: 0 0 12px; color: var(--night-soft)">{{ from }}</p>
+      <sc-for list="{{ facts }}" as="f"><button type="button" class="fact" onClick="{{ f.go }}" aria-pressed="{{ f.on }}" style="width: 100%; min-height: 56px; padding: 10px 0; border: 0; border-top: 1px solid var(--night-rule); background: transparent; color: {{ f.c }}; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: right"><span>{{ f.t }}</span><span aria-hidden="true" style="flex: none; font-size: 24px; line-height: 1">{{ f.s }}</span></button></sc-for></sc-if>
+    </aside>
+  </main>
+</div>

@@ -1,0 +1,29 @@
+<div dir="rtl" style="">
+<section class="mast" style="padding: 0 48px 28px; background: var(--red); color: var(--paper)"><h1 class="k" style="margin: 0; font-size: 84px; line-height: .95; max-width: 30ch; min-height: 1.9em; text-wrap: balance"><sc-for list="{{ head }}" as="h"><span style="font-family: {{ h.f }}; font-weight: {{ h.w }}; font-size: {{ h.s }}">{{ h.t }}</span></sc-for></h1><sc-if value="{{ years.length }}"><div role="group" aria-label="שנה" style="display: flex; gap: 4px; margin-top: 14px"><sc-for list="{{ years }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" class="seg" style="background: {{ o.bg }}; font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div></sc-if></section>
+  <section class="crowd" aria-label="כל עסקאות הסווינג, מחולקות לקבוצות" style="padding: 20px 48px 0">
+    <div class="modes" role="group" aria-label="לחלק לפי" style="display: flex; flex-wrap: wrap; align-items: center"><sc-for list="{{ modes }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="min-height: 46px; padding: 0 16px; border: 0; border-bottom: 3px solid {{ o.line }}; background: transparent; font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div>
+    <div class="stage" ref="{{ stage }}" dir="ltr" aria-hidden="true" style="position: relative; height: 236px; margin-top: 14px; border-bottom: 3px solid var(--ink)"><sc-for list="{{ sq }}" as="q"><span class="sq" style="width: {{ size }}; height: {{ size }}; background: {{ q.c }}; transform: {{ q.t }}"></span></sc-for></div>
+    <div dir="ltr" style="display: flex"><sc-for list="{{ groups }}" as="g"><div class="grp" dir="rtl" style="flex: 1 1 0; min-width: 0; padding: 10px 2px 0; text-align: center; line-height: 1.35"><b style="display: block; font-size: 19px">{{ g.name }}</b><span>{{ g.win }}</span><br><bdi class="n" dir="ltr" style="font-size: 30px; line-height: 1.3; color: {{ g.c }}">{{ g.sum }}</bdi></div></sc-for></div>
+    <p style="margin: 12px 0 0; font-size: 15px; color: var(--soft)">כל ריבוע הוא עסקה. {{ foot }}</p>
+  </section>
+  <main class="mid" style="padding: 44px 48px 10px; display: flex; flex-wrap: wrap; gap: 36px 64px; align-items: flex-start">
+    <section class="cal" aria-label="לוח שנה" style="flex: 999 1 600px; min-width: 0">
+      <h2 class="k" style="margin: 0 0 12px; font-size: 48px; line-height: 1">חודש אחרי חודש</h2>
+      <div class="mo" role="group" aria-label="חודשים" style="display: grid; grid-template-columns: {{ cols }}; gap: 4px"><sc-for list="{{ months }}" as="m"><button type="button" onClick="{{ m.go }}" aria-pressed="{{ m.on }}" style="min-height: 62px; padding: 6px 2px; border: 0; border-radius: 4px; background: {{ m.bg }}; color: {{ m.ink }}; line-height: 1.3"><span style="display: block">{{ m.name }}</span><b dir="ltr" style="color: {{ m.c }}">{{ m.v }}</b></button></sc-for></div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px"><sc-for list="{{ heads }}" as="h"><span style="padding: 2px 6px; font-size: 15px; color: var(--soft)">{{ h }}</span></sc-for><sc-for list="{{ cells }}" as="c"><div class="cell" style="min-height: 74px; min-width: 0; box-sizing: border-box; padding: 6px 9px; background: {{ c.bg }}; color: {{ c.ink }}; line-height: 1.3"><span style="display: block; font-size: 15px">{{ c.d }}</span><b dir="ltr" style="display: block; font-size: 19px; text-align: right">{{ c.v }}</b></div></sc-for></div>
+      <p aria-live="polite" style="margin: 12px 0 0">{{ monthText }}</p>
+    </section>
+    <section style="flex: 1 1 320px; max-width: 400px">
+      <h2 class="k" style="margin: 0 0 4px; font-size: 48px; line-height: 1">מול S&amp;P 500</h2>
+      <p style="margin: 0 0 18px">אותו כסף, באותם ימים. תיק ההשקעות בלבד.</p>
+      <sc-if value="{{ vsNo }}"><p style="margin: 0; padding: 14px 0; border-top: 1px solid var(--rule)">{{ vsNo }}</p></sc-if>
+      <sc-if value="{{ vs }}"><div dir="ltr" role="img" aria-label="{{ vs.aria }}" class="vs">
+        <span style="left: 0; right: 0; width: auto; top: {{ vs.z }}; height: 3px; background: var(--ink)"></span>
+        <span style="left: 8%; top: {{ vs.sp.top }}; height: {{ vs.sp.h }}; background: var(--ink)"></span><span style="left: 56%; top: {{ vs.me.top }}; height: {{ vs.me.h }}; background: {{ vs.me.c }}"></span>
+        <b class="n" style="left: 8%; top: {{ vs.sp.ty }}; color: {{ vs.sp.ink }}">{{ vs.sp.v }}</b><i style="left: 8%; top: {{ vs.sp.ny }}">S&amp;P 500</i>
+        <b class="n" style="left: 56%; top: {{ vs.me.ty }}; color: {{ vs.me.ink }}">{{ vs.me.v }}</b><i dir="rtl" style="left: 56%; top: {{ vs.me.ny }}">התיק שלך</i>
+      </div></sc-if>
+    </section>
+  </main>
+  <a class="taxl" href="#/tax" style="margin: 40px 48px 56px; padding: 22px 28px; background: var(--ink); color: var(--paper); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 32px"><b class="k" style="font-size: 44px; line-height: 1">מס שנתי, {{ y }}</b><span style="font-size: 19px">המכירות השנה הסתכמו ב-<bdi dir="ltr" style="font-weight: 700">{{ net }}</bdi></span><b>לדף המס</b></a>
+</div>

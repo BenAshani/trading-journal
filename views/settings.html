@@ -1,0 +1,30 @@
+<div dir="rtl" style="background: var(--ink); color: var(--paper); font-family: 'IBM Plex Sans Hebrew', sans-serif; font-size: 16px; line-height: 1.4">
+  <section aria-label="הסיכון שלי" style="padding: 16px 28px 18px; background: var(--red)">
+    <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 700">הגדרות</h2>
+    <p style="margin: 0 0 6px; font-size: 18px">הכי הרבה שאני מפסיד בעסקה</p>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+      <output dir="ltr" aria-live="polite" style="font-family: Anton, sans-serif; font-weight: 400; font-size: 82px; line-height: 1.02">{{ risk }}</output>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-label="להעלות את הסיכון" onClick="{{ up }}" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font: inherit; font-size: 30px; font-weight: 600; line-height: 1; cursor: pointer">+</button>
+        <button type="button" aria-label="להוריד את הסיכון" onClick="{{ down }}" style="width: 56px; height: 56px; padding: 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font: inherit; font-size: 30px; font-weight: 600; line-height: 1; cursor: pointer">−</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="חיבורים" style="padding: 16px 28px 16px">
+    <h3 style="margin: 0 0 10px; font-family: Karantina, sans-serif; font-size: 34px; line-height: 1">מה מחובר</h3>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{ links }}" as="l"><button type="button" onClick="{{ l.go }}" style="padding: 10px 10px 12px; border-top: 5px solid {{ l.c }}; background: var(--ink-2); border-inline: 0; border-bottom: 0; color: inherit; font: inherit; line-height: 1.35; text-align: right"><b style="display: block">{{ l.name }}</b><span style="font-size: 15px; color: var(--ink-soft)">{{ l.state }}</span></button></sc-for>
+    </div>
+
+  </section>
+
+  <section aria-label="עוד" style="padding: 2px 28px 6px; border-top: 1px solid var(--ink-rule)">
+    <div style="min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ink-rule)"><span>עמלה לעסקה</span><span dir="ltr" style="display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 20px">$<input aria-label="עמלה לעסקה בדולרים" inputmode="decimal" value="{{ fee }}" onBlur="{{ setFee }}" style="width: 64px; min-height: 40px; box-sizing: border-box; padding: 0 6px; border: 0; border-radius: 4px; background: var(--ink-2); color: var(--paper); font: inherit"></span></div>
+    <div style="display: flex; justify-content: space-between">
+      <button type="button" style="min-height: 48px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer" onClick="{{ backup }}">לשמור גיבוי</button>
+      <button type="button" style="min-height: 48px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer" onClick="{{ restore }}">לשחזר מגיבוי</button>
+      <button type="button" style="min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--pink); font: inherit; font-weight: 700; cursor: pointer" onClick="{{ out }}">להתנתק</button>
+    </div>
+  </section>
+</div>
