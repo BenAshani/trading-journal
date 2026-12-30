@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Background -->
-  <rect width="32" height="32" rx="7" fill="#1C1C22"/>
-  <!-- Trend line -->
-  <path d="M8 21 L13.5 15.2 L17.5 18.2 L24 10" stroke="#E8E8EE" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Arrowhead -->
-  <path d="M24 15 V10 H19" stroke="#6366F1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#C4122A"/><path fill="#fff" transform="translate(130.60 476.00) scale(0.6286 -0.6286)" d="M34 0V567H15L29 700H220Q297 700 330.5 666.5Q364 633 364 557V426Q364 396 359 373Q384 340 384 273V143Q384 67 350.5 33.5Q317 0 240 0ZM223 416Q228 416 228 421V562Q228 567 223 567H170V416ZM248 278Q248 283 243 283H170V133H243Q248 133 248 138Z"/></svg>
