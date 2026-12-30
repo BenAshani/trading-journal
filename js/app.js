@@ -41,12 +41,18 @@ const Shell = {
       if (error) { err.textContent = /invalid/i.test(error.message) ? 'הסיסמה לא נכונה' : /fetch|network/i.test(error.message) ? 'אין חיבור לאינטרנט' : 'הכניסה נכשלה. אפשר לנסות שוב'; return; } this.start(); };
   },
   async start() {
-    let r; try { r = await Store.load(); } catch (e) { return this.gate('error', e.message); } if (r !== 'ok') return this.gate(r);
+    const fast = !this.on && Store.quick(); if (fast) { await this.show(); }
+    let r; try { r = await Store.load(); } catch (e) { return this.gate('error', e.message); } if (r !== 'ok') { this.view?.destroy(); this.view = null; document.body.classList.remove('ready'); return this.gate(r); }
+    if (fast) Store.emit(); else await this.show();
+    if (!this.net) { this.net = true; Sync.auto(); this.histories(); }
+  },
+  // מציג את הדף מהנתונים שיש עכשיו
+  async show() {
     Market.init(); Sync.init(); $('trial').hidden = !Store.TRIAL; document.body.classList.add('ready'); await this.go(); if (this.on) return; this.on = true;
     let q = false; Store.subs.add(() => { if (q) return; q = true; queueMicrotask(() => { q = false; this.badge(); if (!this.view?.state?.edit) this.view?.render(); this.settings?.render(); }); });
-    addEventListener('hashchange', () => this.go()); const tick = () => document.visibilityState === 'visible' && Market.refresh(Calc.allTickers()); tick(); setInterval(tick, 60e3); this.badge(); Sync.auto(); let left = 0;
+    addEventListener('hashchange', () => this.go()); const tick = () => document.visibilityState === 'visible' && Market.refresh(Calc.allTickers()); tick(); setInterval(tick, 60e3); this.badge(); let left = 0;
     // חוזרים לאתר אחרי הפסקה: טוענים מחדש מהענן, כדי לא לשמור מעל שינוי ממכשיר אחר
-    document.addEventListener('visibilitychange', async () => { if (document.visibilityState !== 'visible') { left = Date.now(); return; } tick(); if (Date.now() - left > 60e3 && Store.sb && !Store.failed.size && !$('sheet').open && !this.view?.state?.edit) { try { await Store.pull(); Store.emit(); } catch { /* נשאר מה שיש */ } } Sync.auto(); }); this.histories();
+    document.addEventListener('visibilitychange', async () => { if (document.visibilityState !== 'visible') { left = Date.now(); return; } tick(); if (Date.now() - left > 60e3 && Store.sb && !Store.failed.size && !$('sheet').open && !this.view?.state?.edit) { try { await Store.pull(); Store.emit(); } catch { /* נשאר מה שיש */ } } Sync.auto(); });
   },
   // סגירות יומיות אמיתיות, אחת אחת ברקע. עד שהן מגיעות הגרף מחבר בין המחירים הידועים
   async histories() { const fl = Calc.flows('me'); if (!fl.length) return; for (const t of ['VOO', ...new Set(fl.map((f) => f.t))]) if (await Market.history(t, addDays(fl[0].d, -7))) { Calc.reset(); Store.emit(); } },
@@ -55,3 +61,6 @@ if (window.SNAPSHOT) document.addEventListener('click', (e) => { const a = e.tar
 $('gear').onclick = () => ($('setbox').hidden ? Shell.open() : Shell.close()); $('shade').onclick = $('setclose').onclick = () => { Shell.close(); $('gear').focus(); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').open) Shell.close(); });
 Shell.start();
+
+// עותק של קבצי האתר במכשיר, כדי שהפתיחה הבאה לא תחכה לרשת
+if (!window.SNAPSHOT && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { /* בלי עותק, הכול עובד כרגיל */ });

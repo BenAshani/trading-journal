@@ -9,6 +9,7 @@ const Store = {
   num(k, def = 0) { const v = parseFloat(this.get(k)); return Number.isFinite(v) ? v : def; },
   secret(k) { return String(this.get(k, '')).replace(/[^\w-]/g, ''); },
   set(k, v) {
+    if ((this.stale || this.syncing) && !(k in this.base)) { this.base[k] = this.local(k) ?? null; this.keep(); } // שינוי לפני שהענן ענה: זוכרים ממה יצאנו, ומשלבים
     this.data[k] = v; Calc.reset(); this.emit();
     if (this.TRIAL) return;
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch { toast('אין מקום לשמור במכשיר הזה'); }
@@ -16,37 +17,57 @@ const Store = {
   },
   // שמירות יוצאות אחת אחרי השנייה, תמיד עם הערך האחרון. מה שעוד לא הגיע לענן רשום במכשיר, ונשלח גם אחרי סגירה ופתיחה
   waiting(k, on) { const w = new Set(this.local('nx_pending') || []); if (on) w.add(k); else w.delete(k); try { localStorage.setItem('nx_pending', JSON.stringify([...w])); } catch { /* אין זיכרון */ } return w.size; },
-  push(k) { if (!this.sb || !this.uid) return; this.waiting(k, true); this.failed.set(k, 1); this.line = (this.line || Promise.resolve()).then(() => this.send(k)); },
+  // stale: מה שמוצג הגיע מהמכשיר, ועוד לא הושווה לענן. עד אז לא שולחים כלום
+  stale: false, syncing: false, base: {},
+  keep() { try { localStorage.setItem('nx_base', JSON.stringify(this.base)); } catch { /* מלא */ } },
+  push(k) { if (!this.uid) return; this.waiting(k, true); this.failed.set(k, 1); if (this.stale || this.syncing || !this.sb) return; this.line = (this.line || Promise.resolve()).then(() => this.send(k)); },
   async send(k) {
     if (!this.failed.has(k)) return; const value = this.data[k];
     const { error } = await this.sb.from('journal_data').upsert({ user_id: this.uid, data_key: k, value, updated_at: new Date().toISOString() }, { onConflict: 'user_id,data_key' }).then((r) => r, (e) => ({ error: e }));
     if (error) { if (this.status !== 'error') toast('לא נשמר בענן. זה שמור במכשיר, ואנסה שוב'); this.status = 'error'; clearTimeout(this.again); this.again = setTimeout(() => this.retry(), 20e3); } else if (this.data[k] === value) { this.failed.delete(k); this.waiting(k, false); if (!this.failed.size) this.status = 'ok'; }
   },
-  retry() { [...this.failed.keys()].forEach((k) => this.push(k)); },
+  async retry() { clearTimeout(this.again); if (this.stale) { if (!this.uid || this.syncing) return; try { await this.load(); this.emit(); } catch { this.again = setTimeout(() => this.retry(), 20e3); } return; } [...this.failed.keys()].forEach((k) => this.push(k)); },
   emit() { this.subs.forEach((f) => f()); },
+  // הספרייה של הענן נטענת ברקע, כדי שהיומן ייפתח בלעדיה
+  lib() { return this.libP ||= window.supabase ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/supabase.js?v=2.45.4'; s.onload = ok; s.onerror = () => { this.libP = null; no(new Error('אין חיבור לאינטרנט')); }; document.head.append(s); }); },
+  // רשימות משולבות לפי פריט: מה ששונה כאן נכנס לתוך מה שבענן. כל השאר: מה ששונה כאן
+  merge(base, mine, theirs) {
+    const id = (x) => String(x && typeof x === 'object' ? x.id ?? '' : x), flat = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+    if (![base, mine, theirs].every((l) => Array.isArray(l) && l.every(id) && new Set(l.map(id)).size === l.length)) return mine;
+    const B = new Map(base.map((x) => [id(x), flat(x)])), M = new Map(mine.map((x) => [id(x), x])), T = new Set(theirs.map(id));
+    return [...mine.filter((x) => !T.has(id(x)) && B.get(id(x)) !== flat(x)), ...theirs.filter((x) => M.has(id(x)) || !B.has(id(x))).map((x) => { const m = M.get(id(x)); return m !== undefined && flat(m) !== B.get(id(x)) ? m : x; })];
+  },
+  // פתיחה מהירה: היומן מהעותק שבמכשיר, מיד. fresh() מביא אחר כך את מה שבענן
+  quick() {
+    const c = this.local(K.cloud); if (window.SNAPSHOT || !c?.uid || !Array.isArray(this.local(K.trades)) || !Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) return false;
+    this.uid = c.uid; this.offline(); this.status = 'local'; return true;
+  },
   // מחזיר: 'ok' | 'setup' (אין הגדרת ענן) | 'login'
   async load() {
     if (window.SNAPSHOT) { this.data = structuredClone(window.SNAPSHOT); this.status = 'snapshot'; return 'ok'; }
     const cfg = this.local(K.cloud); if (!cfg?.url || !cfg.key || !cfg.uid) return 'setup';
-    this.uid = cfg.uid; this.sb ||= window.supabase.createClient(cfg.url, cfg.key);
+    this.uid = cfg.uid; if (!window.supabase) try { await this.lib(); } catch (e) { if (this.local(K.trades)) return this.offline(); throw e; }
+    this.sb ||= window.supabase.createClient(cfg.url, cfg.key);
     const { data } = await this.sb.auth.getSession().catch(() => ({ data: null }));
     if (!data?.session) { if (navigator.onLine === false && this.local(K.trades)) return this.offline(); return 'login'; }
     return this.pull();
   },
   async pull() {
-    const { data, error } = await this.sb.from('journal_data').select('data_key, value').eq('user_id', this.uid).then((r) => r, (e) => ({ error: e }));
+    this.syncing = true;
+    const { data, error } = await this.sb.from('journal_data').select('data_key, value').eq('user_id', this.uid).not('data_key', 'like', 'tj_backup%').then((r) => r, (e) => ({ error: e })); this.syncing = false;
     if (error || !data?.length) { // אין רשת: העותק שבמכשיר, והוא מסומן ככזה
-      return this.offline();
+      const r = this.offline(); clearTimeout(this.again); this.again = setTimeout(() => this.retry(), 20e3); return r;
     }
-    this.data = Object.fromEntries(data.map((r) => [r.data_key, r.value])); this.status = 'ok';
-    if (!this.TRIAL) (this.local('nx_pending') || []).forEach((k) => { const v = this.local(k); if (v !== undefined) { this.data[k] = v; data.forEach((r) => { if (r.data_key === k) r.value = v; }); this.push(k); } });
-    Calc.reset();
+    this.data = Object.fromEntries(data.map((r) => [r.data_key, r.value])); this.status = 'ok'; this.stale = false;
+    if (!this.TRIAL) (this.local('nx_pending') || []).forEach((k) => { let v = this.local(k); if (v !== undefined) { if (k in this.base) v = this.merge(this.base[k], v, this.data[k]); this.data[k] = v; data.forEach((r) => { if (r.data_key === k) r.value = v; }); try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch { /* מלא */ } this.push(k); } });
+    this.base = {}; Calc.reset();
+    if (!this.TRIAL) localStorage.removeItem('nx_base');
     if (!this.TRIAL) data.forEach((r) => { if (r.value != null) localStorage.setItem(r.data_key, typeof r.value === 'string' ? r.value : JSON.stringify(r.value)); });
     return 'ok';
   },
   offline() {
     const keys = Object.keys(localStorage).filter((k) => k.startsWith('tj_') || k === 'tj-prep'); if (!keys.length) throw new Error('אין חיבור לענן, ואין עותק במכשיר הזה');
-    this.data = Object.fromEntries(keys.map((k) => [k, this.local(k)])); this.status = 'error'; (this.local('nx_pending') || []).forEach((k) => this.failed.set(k, 1)); Calc.reset(); return 'ok';
+    this.data = Object.fromEntries(keys.map((k) => [k, this.local(k)])); this.status = 'error'; this.stale = true; this.base = this.local('nx_base') || {}; (this.local('nx_pending') || []).forEach((k) => this.failed.set(k, 1)); Calc.reset(); return 'ok';
   },
   saved(msg = 'נשמר') { toast(this.TRIAL ? 'גרסת ניסיון: השינוי מוצג כאן, ולא נשמר ביומן' : msg); },
 };
