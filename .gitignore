@@ -1,0 +1,7 @@
+config.js
+.DS_Store
+.claude/
+.agents/
+skills-lock.json
+
+_backup_before_redesign/
