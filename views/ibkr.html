@@ -1,0 +1,24 @@
+<div class="ib">
+  <section class="sum ibsum">
+    <h1>מה קרה ב-IBKR</h1>
+    <sc-if value="{{ some }}"><p class="n big" dir="ltr">{{ n }}</p></sc-if>
+    <p class="k head">{{ title }}</p>
+    <p class="when" aria-live="polite">{{ when }}</p>
+    <button type="button" class="pull" onClick="{{ pull }}" disabled="{{ busy }}">{{ pullT }}</button>
+  </section>
+  <div class="ibody">
+    <sc-for list="{{ done }}" as="d"><p class="dn"><b class="k" dir="ltr">{{ d.t }}</b><span>{{ d.text }}</span><b dir="ltr" style="color: {{ d.c }}">{{ d.p }}</b><a href="{{ d.href }}">לפתוח</a><sc-if value="{{ d.last }}"><button type="button" class="link" onClick="{{ d.back }}">לבטל</button></sc-if></p></sc-for>
+    <sc-if value="{{ none }}"><p class="rest">אין עסקאות חדשות. כשתקנה או תמכור, זה יופיע כאן ויחכה לאישור שלך.</p></sc-if>
+    <sc-for list="{{ cards }}" as="c"><article aria-label="{{ c.t }}">
+      <header><h2 class="k" dir="ltr">{{ c.t }}</h2><sc-if value="{{ c.hasP }}"><p class="res"><b class="n" dir="ltr" style="color: {{ c.pc }}">{{ c.p }}</b><span>{{ c.pl }}</span></p></sc-if></header>
+      <ol class="told"><sc-for list="{{ c.lines }}" as="l"><li><b style="color: {{ l.c }}">{{ l.verb }}</b> <bdi>{{ l.q }}</bdi> ב-<bdi dir="ltr">{{ l.px }}</bdi><time>{{ l.d }}</time></li></sc-for></ol>
+      <p class="fx">{{ c.fx }}</p>
+      <div class="where" role="group" aria-label="לאן זה נכנס"><sc-for list="{{ c.seg }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.ink }}; font-weight: {{ o.w }}">{{ o.name }}</button></sc-for></div>
+      <sc-if value="{{ c.planT }}"><div class="pl"><p>{{ c.planT }}</p><sc-for list="{{ c.plans }}" as="o"><button type="button" onClick="{{ o.go }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.ink }}">{{ o.name }}</button></sc-for></div></sc-if>
+      <sc-if value="{{ c.ask }}"><div class="asks"><label for="{{ c.whyId }}">{{ c.whyL }}</label><textarea class="field" id="{{ c.whyId }}" rows="2" value="{{ c.why }}" placeholder="{{ c.whyPh }}" onChange="{{ c.setWhy }}"></textarea>
+        <sc-if value="{{ c.askStop }}"><div class="st"><label for="{{ c.stopId }}">סטופ</label><input class="field" id="{{ c.stopId }}" dir="ltr" inputmode="decimal" value="{{ c.stop }}" placeholder="{{ c.stopPh }}" onChange="{{ c.setStop }}"><span style="color: {{ c.rc }}">{{ c.risk }}</span></div></sc-if></div></sc-if>
+      <div class="go"><button type="button" class="btn" disabled="{{ c.off }}" onClick="{{ c.ok }}">{{ c.okT }}</button><button type="button" class="link" onClick="{{ c.no }}">לא להכניס</button></div>
+    </article></sc-for>
+    <p class="foot">{{ skip }} <sc-if value="{{ again }}"><button type="button" class="link" onClick="{{ again }}">להציג שוב מה שדחיתי</button></sc-if> <button type="button" class="link" onClick="{{ file }}">לטעון דוח מקובץ</button></p>
+  </div>
+</div>

@@ -48,10 +48,11 @@
   <main class="body" style="padding: 40px 48px 56px; display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start">
     <aside class="side" style="flex: 1 1 300px; max-width: 360px">
       <h2 class="k" style="margin: 0 0 8px; font-size: 48px; line-height: 1">עכשיו</h2>
+      <sc-if value="{{ waitT }}"><a class="nowrow hot" href="#/ibkr"><b class="k" dir="ltr">{{ waitT }}</b><span>{{ waitN }}</span><b>לאשר</b></a></sc-if>
       <sc-if value="{{ noOpen }}"><p style="margin: 0; padding: 14px 0; border-top: 1px solid var(--rule)">אין עסקה פתוחה.</p></sc-if>
       <sc-for list="{{ open }}" as="o"><a class="nowrow" href="{{ o.href }}"><b class="k" dir="ltr">{{ o.t }}</b><span>{{ o.line }}</span><b dir="ltr" style="color: {{ o.c }}">{{ o.p }}</b></a></sc-for>
       <sc-for list="{{ plans }}" as="o"><a class="nowrow" href="{{ o.href }}"><b class="k" dir="ltr">{{ o.t }}</b><span>{{ o.line }}</span><b>להמשיך</b></a></sc-for>
-      <div style="padding: 14px 0; border-top: 1px solid var(--rule)"><sc-if value="{{ noPlan }}"><p style="margin: 0 0 10px">אין תכנון שמחכה.</p></sc-if><a href="#/plan" style="display: inline-block; box-sizing: border-box; min-height: 44px; padding: 9px 18px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">לתכנן עסקה</a></div>
+      <div style="padding: 14px 0; border-top: 1px solid var(--rule)"><sc-if value="{{ noPlan }}"><p style="margin: 0 0 10px">אין תכנון שמחכה.</p></sc-if><a href="#/plan" style="display: inline-block; box-sizing: border-box; min-height: 44px; padding: 9px 18px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 700">לתכנן עסקה</a> <a href="#/ibkr" class="link" style="margin-inline-start: 12px">IBKR</a></div>
     </aside>
     <section class="list" aria-label="רשימת העסקאות" style="flex: 999 1 620px; min-width: 0">
       <sc-if value="{{ only }}"><p style="margin: 0 0 8px; font-size: 19px"><b dir="ltr">{{ only }}</b> בלבד. <button type="button" class="link" onClick="{{ clear }}">להציג את כולן</button></p></sc-if>

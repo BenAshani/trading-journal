@@ -48,6 +48,10 @@ textarea.field{padding:10px 12px;line-height:1.5;resize:vertical}
 .btn,.btn-line,.seg,.top .acts>*{transition:transform .12s var(--ease)}.btn:active,.btn-line:active,.seg:active,.top .acts>*:active{transform:scale(.97)}
 .vs{position:relative;height:330px}.vs>*{position:absolute;width:36%;text-align:center}.vs b{font-size:32px;line-height:1.2}.vs i{font-style:normal;font-weight:700}
 
+.nowrow.hot{padding-inline:12px;background:var(--ink);color:var(--paper)}
+.count{display:inline-block;min-width:22px;margin-inline-start:6px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:var(--paper);color:var(--red);font-style:normal;font-size:15px;line-height:22px;text-align:center;font-weight:700}
+.btn:disabled{cursor:default}
+
 /* טופס */
 #sheet{width:560px;max-width:calc(100% - 32px);max-height:calc(100dvh - 40px);box-sizing:border-box;padding:0;border:0;border-radius:4px;color:var(--ink);background:var(--paper);box-shadow:0 18px 50px rgba(22,9,12,.4);overscroll-behavior:contain}
 #sheet[open]{animation:pop .2s var(--ease)}#sheet::backdrop{background:rgba(22,9,12,.5)}

@@ -1,8 +1,8 @@
 // store.js — הנתונים. אותם מפתחות ואותם מבנים כמו באתר הקודם.
-// TRIAL: גרסת ניסיון. קוראת מהענן, אף פעם לא כותבת אליו ולא נוגעת בעותק שבמכשיר. שינויים חיים רק עד רענון.
+// TRIAL: true = גרסת ניסיון. קוראת מהענן, אף פעם לא כותבת אליו ולא נוגעת בעותק שבמכשיר. שינויים חיים רק עד רענון.
 const K = { trades: 'tj_trades_v4', port: 'tj_port_v4', portDad: 'tj_port_dad_v1', plans: 'tj-prep', ideas: 'tj_ideas_v1', research: 'tj_company_analysis_v1', cats: 'tj_company_analysis_categories_v1', watch: 'tj_watchlist_v1', risk: 'tj_risk_unit', fee: 'tj_default_fee', cash: 'tj_invest_cash', cashDad: 'tj_invest_cash_dad', ibCash: 'tj_ibkr_cash_v1', ibCfg: 'tj_ibkr_cfg_v1', swingBase: 'tj_trading_val', carry: 'tj_tax_carry_v1', finn: 'tj_finnhub_key', fmp: 'tj_fmp_key', cloud: 'tj_cloud_cfg_v1' };
 const Store = {
-  TRIAL: true, data: {}, status: 'local', sb: null, uid: '', failed: new Map(), subs: new Set(),
+  TRIAL: false, data: {}, status: 'local', sb: null, uid: '', failed: new Map(), subs: new Set(),
   local(k) { try { const r = localStorage.getItem(k); if (r === null) return undefined; try { return JSON.parse(r); } catch { return r; } } catch { return undefined; } },
   get(k, def) { const v = this.data[k]; return v === undefined || v === null ? def : v; },
   list(k) { const v = this.get(k, []); return Array.isArray(v) ? v : []; },
@@ -14,12 +14,15 @@ const Store = {
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch { toast('אין מקום לשמור במכשיר הזה'); }
     this.push(k, v);
   },
-  async push(k, value) {
-    if (!this.sb || !this.uid) return;
+  // שמירות יוצאות אחת אחרי השנייה, תמיד עם הערך האחרון. מה שעוד לא הגיע לענן רשום במכשיר, ונשלח גם אחרי סגירה ופתיחה
+  waiting(k, on) { const w = new Set(this.local('nx_pending') || []); if (on) w.add(k); else w.delete(k); try { localStorage.setItem('nx_pending', JSON.stringify([...w])); } catch { /* אין זיכרון */ } return w.size; },
+  push(k) { if (!this.sb || !this.uid) return; this.waiting(k, true); this.failed.set(k, 1); this.line = (this.line || Promise.resolve()).then(() => this.send(k)); },
+  async send(k) {
+    if (!this.failed.has(k)) return; const value = this.data[k];
     const { error } = await this.sb.from('journal_data').upsert({ user_id: this.uid, data_key: k, value, updated_at: new Date().toISOString() }, { onConflict: 'user_id,data_key' }).then((r) => r, (e) => ({ error: e }));
-    if (error) { this.failed.set(k, value); this.status = 'error'; toast('לא נשמר בענן. אנסה שוב כשיהיה חיבור'); } else { this.failed.delete(k); if (!this.failed.size) this.status = 'ok'; }
+    if (error) { if (this.status !== 'error') toast('לא נשמר בענן. זה שמור במכשיר, ואנסה שוב'); this.status = 'error'; clearTimeout(this.again); this.again = setTimeout(() => this.retry(), 20e3); } else if (this.data[k] === value) { this.failed.delete(k); this.waiting(k, false); if (!this.failed.size) this.status = 'ok'; }
   },
-  retry() { this.failed.forEach((v, k) => this.push(k, v)); },
+  retry() { [...this.failed.keys()].forEach((k) => this.push(k)); },
   emit() { this.subs.forEach((f) => f()); },
   // מחזיר: 'ok' | 'setup' (אין הגדרת ענן) | 'login'
   async load() {
@@ -27,22 +30,28 @@ const Store = {
     const cfg = this.local(K.cloud); if (!cfg?.url || !cfg.key || !cfg.uid) return 'setup';
     this.uid = cfg.uid; this.sb ||= window.supabase.createClient(cfg.url, cfg.key);
     const { data } = await this.sb.auth.getSession().catch(() => ({ data: null }));
-    if (!data?.session) return 'login';
+    if (!data?.session) { if (navigator.onLine === false && this.local(K.trades)) return this.offline(); return 'login'; }
     return this.pull();
   },
   async pull() {
     const { data, error } = await this.sb.from('journal_data').select('data_key, value').eq('user_id', this.uid).then((r) => r, (e) => ({ error: e }));
     if (error || !data?.length) { // אין רשת: העותק שבמכשיר, והוא מסומן ככזה
-      const keys = Object.keys(localStorage).filter((k) => k.startsWith('tj_') || k === 'tj-prep'); if (!keys.length) throw new Error('אין חיבור לענן, ואין עותק במכשיר הזה');
-      this.data = Object.fromEntries(keys.map((k) => [k, this.local(k)])); this.status = 'error'; Calc.reset(); return 'ok';
+      return this.offline();
     }
-    this.data = Object.fromEntries(data.map((r) => [r.data_key, r.value])); this.status = 'ok'; Calc.reset();
+    this.data = Object.fromEntries(data.map((r) => [r.data_key, r.value])); this.status = 'ok';
+    if (!this.TRIAL) (this.local('nx_pending') || []).forEach((k) => { const v = this.local(k); if (v !== undefined) { this.data[k] = v; data.forEach((r) => { if (r.data_key === k) r.value = v; }); this.push(k); } });
+    Calc.reset();
     if (!this.TRIAL) data.forEach((r) => { if (r.value != null) localStorage.setItem(r.data_key, typeof r.value === 'string' ? r.value : JSON.stringify(r.value)); });
     return 'ok';
+  },
+  offline() {
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith('tj_') || k === 'tj-prep'); if (!keys.length) throw new Error('אין חיבור לענן, ואין עותק במכשיר הזה');
+    this.data = Object.fromEntries(keys.map((k) => [k, this.local(k)])); this.status = 'error'; (this.local('nx_pending') || []).forEach((k) => this.failed.set(k, 1)); Calc.reset(); return 'ok';
   },
   saved(msg = 'נשמר') { toast(this.TRIAL ? 'גרסת ניסיון: השינוי מוצג כאן, ולא נשמר ביומן' : msg); },
 };
 addEventListener('online', () => Store.retry());
+addEventListener('beforeunload', (e) => { if (Store.failed.size && Store.status === 'ok') e.preventDefault(); });
 
 // ── מחירים: Finnhub למחיר עכשיו, FMP להיסטוריה. השער היציג: בנק ישראל דרך Frankfurter ──
 const Market = {

@@ -9,9 +9,10 @@ class SettingsPanel extends UI.View {
       backup: () => Act.backup(), restore: () => Act.restore(), out: () => Shell.logout(), trial: Store.TRIAL };
   }
   key(name, k) {
-    if (!k) return toast(Store.status === 'ok' ? 'הכול שמור בענן' : 'אין כרגע חיבור לענן');
     if (window.SNAPSHOT) return toast('בעותק הניסיון אין חיבורים');
-    if (k === K.ibCfg) { const c = Store.get(k, {}) || {}; return Sheet.open({ title: 'חיבור ל-IBKR', text: 'המפתח נשמר בענן שלך בלבד. שדה ריק משאיר את המפתח הקיים.', fields: [{ k: 't', label: 'מפתח חדש', ltr: 1, wide: 1 }, { k: 'q', label: 'Query ID', type: 'num', value: c.queryId || '' }], done: (v) => { Store.set(k, { ...c, queryId: v.q, ...(v.t ? { token: v.t } : {}) }); Store.saved(); } }); }
+    if (!k) { const c = Store.local(K.cloud), code = btoa(unescape(encodeURIComponent(JSON.stringify({ url: c.url, key: c.key, uid: c.uid })))); return Sheet.open({ title: 'ענן', text: (Store.status === 'ok' ? 'הכול שמור בענן.' : 'יש שינויים שעוד לא הגיעו לענן.') + ' כדי לחבר מכשיר נוסף, מעתיקים את הקוד ומדביקים אותו שם. אחר כך נכנסים עם הסיסמה.', fields: [{ k: 'c', label: 'קוד למכשיר חדש', type: 'area', value: code }], ok: 'להעתיק את הקוד', done: () => { navigator.clipboard.writeText(code).then(() => toast('הקוד הועתק'), () => toast('אפשר לסמן את הקוד ולהעתיק ביד')); } }); }
+    if (k === K.ibCfg) { const c = Store.get(k, {}) || {}; return Sheet.open({ title: 'חיבור ל-IBKR', text: 'המפתח נשמר בענן שלך בלבד. שדה ריק משאיר את המפתח הקיים.', fields: [{ k: 't', label: 'מפתח חדש', ltr: 1, wide: 1 }, { k: 'q', label: 'Query ID', type: 'num', value: c.queryId || '' }, ...(c.accounts || []).map((a, i) => ({ k: 'a' + i, label: 'חשבון ' + a, type: 'select', value: c.accountDest?.[a] || '', options: [['', 'לפי המניה'], ['trades', 'סווינג'], ['port', 'השקעות']] }))], extra: [{ label: 'לבדוק עכשיו', run: () => { Shell.to('/ibkr'); Sync.pull(); } }, { label: 'לטעון דוח מקובץ', run: () => Sync.file() }],
+      done: (v) => { const n = { ...c, queryId: v.q, ...(v.t ? { token: v.t.replace(/\s/g, '') } : {}) }; if (c.accounts?.length) { n.accountDest = Object.fromEntries(c.accounts.map((a, i) => [a, v['a' + i]]).filter((x) => x[1])); if (JSON.stringify(n.accountDest) !== JSON.stringify(c.accountDest || {})) delete n.cashAccounts; } Store.set(k, n); Store.saved(); } }); }
     Sheet.open({ title: name, text: 'שדה ריק משאיר את המפתח הקיים.', fields: [{ k: 't', label: 'מפתח חדש', ltr: 1, wide: 1 }], done: (v) => { if (v.t) { Store.set(k, v.t.replace(/[^\w-]/g, '')); Store.saved(); } } });
   }
 }

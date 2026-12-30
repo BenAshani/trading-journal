@@ -22,6 +22,7 @@ class PortfolioPage extends UI.View {
   tasks() {
     const o = [], go = (h) => () => { Shell.to(h); }, bare = this.dad ? [] : Calc.holdings('me').filter((h) => Calc.left(h) > 0 && !/^(QQQ|SPY|VOO|VUG|VTI)$/.test(h.ticker) && !(Calc.company(h.ticker)?.segs.some(Boolean))).map((h) => h.ticker);
     if (this.dad) return o;
+    const wait = Sync.stories(); if (wait.length) o.push([wait.map((x) => x.t).slice(0, 3).join(', '), 'קרה ב-IBKR ומחכה לאישור שלך.', 'לעבור ולאשר', go('/ibkr')]);
     Calc.opened().filter((t) => !t.w).forEach((t) => o.push([t.t, 'עסקה פתוחה בלי סיבה.', 'לכתוב למה', go('/trade/' + t.id)]));
     if (bare.length) o.push([bare.length > 1 ? bare.slice(0, -1).join(', ') + ' ו-' + bare.at(-1) : bare[0], 'בתיק, ועדיין בלי ניתוח.', 'לנתח את ' + bare[0], go('/research/' + bare[0])]);
     Calc.companies().filter((x) => !bare.includes(x.t)).forEach((x) => { const n = x.segs.filter(Boolean).length, d = x.c.updatedAt ? ymd(x.c.updatedAt) : '', old = d ? gapDays(d, today()) : 0;
